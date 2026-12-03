@@ -319,6 +319,7 @@ void InitializeCamera()
 	Camera.DisableInterpolation = true;
 
 	AlterFOV(ANGLE(DEFAULT_FOV));
+	AlterRoll(0);
 
 	UseForcedFixedCamera = false;
 	CalculateCamera(LaraCollision);
@@ -1617,6 +1618,7 @@ void PrepareCamera()
 	{
 		UseSpotCam = false;
 		AlterFOV(LastFOV);
+		AlterRoll(0);
 		g_Renderer.RestoreDOF();
 	}
 }
