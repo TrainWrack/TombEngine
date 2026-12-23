@@ -37,6 +37,7 @@
 #include "Game/misc.h"
 #include "Game/savegame.h"
 #include "Objects/Generic/Doors/generic_doors.h"
+#include "Objects/Generic/Object/Ladder.h"
 #include "Renderer/Renderer.h"
 #include "Scripting/Include/Flow/ScriptInterfaceFlowHandler.h"
 #include "Scripting/Include/ScriptInterfaceLevel.h"
@@ -52,6 +53,7 @@ using namespace TEN::Control::Volumes;
 using namespace TEN::Effects::Hair;
 using namespace TEN::Effects::Items;
 using namespace TEN::Entities::Doors;
+using namespace TEN::Entities::Generic;
 using namespace TEN::Entities::Player;
 using namespace TEN::Input;
 using namespace TEN::Math;
@@ -666,6 +668,8 @@ void LaraAboveWater(ItemInfo* item, CollisionInfo* coll)
 		DoObjectCollision(item, coll);
 		return;
 	}
+
+	HandlePlayerLadderAttractor(*item);
 
 	HandlePlayerExtraAnim(*item);
 	HandlePlayerBehaviorState(*item, *coll, PlayerBehaviorStateRoutineType::Control);

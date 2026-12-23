@@ -16,6 +16,8 @@ namespace TEN::Collision::Attractor
 	{
 		Edge,
 		WallEdge,
+		Ladder,
+		LadderDoubleSided,
 		/*VerticalPole,
 		HorizontalPole, // TODO: AOD pipe shimmy + pipe crawl.
 		SwingPole,
@@ -74,10 +76,13 @@ namespace TEN::Collision::Attractor
 		int                GetRoomNumber() const;
 		float              GetLength() const;
 		const BoundingBox& GetAabb() const;
+		Vector3            GetPosition() const;
+		const Quaternion&  GetOrientation() const;
 
 		unsigned int GetSegmentCount() const;
 		unsigned int GetSegmentIDAtPathDistance(float pathDist) const;
 		Vector3      GetIntersectionAtPathDistance(float pathDist) const;
+		float        GetPathDistance(const Vector3& pos) const;
 
 		AttractorCollisionData                GetCollision(float pathDist, short headingAngle,
 														   const Vector3& axis = Vector3::UnitY);
@@ -94,6 +99,8 @@ namespace TEN::Collision::Attractor
 
 		bool IsEdge() const;
 		bool IsWallEdge() const;
+		bool IsLadder() const;
+		bool IsLadderDoubleSided() const;
 		bool IsLoop() const;
 		bool Intersects(const BoundingSphere& sphere) const;
 
@@ -114,6 +121,8 @@ namespace TEN::Collision::Attractor
 	};
 
 	// Getters
+
+	Pose GetAttractorTargetPose(const AttractorObject& attrac, float pathDist, const Vector3& relPosOffset, const EulerAngles& relOrientOffset);
 
 	std::vector<AttractorCollisionData> GetAttractorCollisions(const Vector3& pos, float radius, int roomNumber, short headingAngle,
 															   const Vector3& axis = Vector3::UnitY);

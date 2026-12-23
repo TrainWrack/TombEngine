@@ -14,6 +14,7 @@
 #include "Game/Lara/lara_helpers.h"
 #include "Game/Lara/lara_struct.h"
 #include "Game/Lara/lara_tests.h"
+#include "Game/room.h"
 #include "Math/Math.h"
 #include "Objects/game_object_ids.h"
 #include "Renderer/Renderer.h"
@@ -80,6 +81,21 @@ namespace TEN::Entities::Generic
 		LS_LADDER_HANG,
 		LS_LADDER_HANG_UP,
 		LS_LADDER_HANG_DOWN
+	};
+	const auto LadderRelatedPlayerStates = std::vector<int>
+	{
+		LS_LADDER_IDLE,
+		LS_LADDER_UP,
+		LS_LADDER_DOWN,
+		LS_LADDER_SWITCH_SIDE_LEFT,
+		LS_LADDER_SWITCH_SIDE_RIGHT,
+		LS_LADDER_HANG,
+		LS_LADDER_HANG_UP,
+		LS_LADDER_HANG_DOWN,
+		LS_LADDER_DISMOUNT_LEFT,
+		LS_LADDER_DISMOUNT_RIGHT,
+		LS_LADDER_DISMOUNT_TOP,
+		LS_LADDER_DISMOUNT_BACK
 	};
 	const auto LadderGroundedMountPlayerStates = std::vector<int>
 	{
@@ -190,153 +206,58 @@ namespace TEN::Entities::Generic
 		return GameBoundingBox(ladderItem.ObjectNumber);
 	}
 
+	static bool IsLadderItem(const ItemInfo& item)
+	{
+		return (item.ObjectNumber == ID_LADDER_ONE_SIDED ||
+				item.ObjectNumber == ID_LADDER_DOUBLE_SIDED);
+	}
+
 	LadderObject::LadderObject(int itemNumber)
 	{
-		constexpr auto ALIGN_XZ_TOLERANCE = BLOCK(0.25f);
-		constexpr auto ALIGN_YAW_TOLERANCE = ANGLE(5.0f);
-
 		auto& ladderItem = g_Level.Items[itemNumber];
 		auto bounds = GetLadderBounds(ladderItem);
 
-		// Every ladder segment that shares this item's column, in this item's local space.
-		struct StackSegment
+		// A ladder attractor is a vertical segment through the centre of its bounding box.
+		auto points = std::vector<Vector3>
 		{
-			int TopY;
-			int BottomY;
-			short ItemNumber;
+			Vector3(0.0f, (float)bounds.Y1, 0.0f),
+			Vector3(0.0f, (float)bounds.Y2, 0.0f)
 		};
 
-		auto segments = std::vector<StackSegment>{ StackSegment{ bounds.Y1, bounds.Y2, (short)itemNumber } };
+		auto type = (ladderItem.ObjectNumber == ID_LADDER_DOUBLE_SIDED) ?
+			AttractorType::LadderDoubleSided : AttractorType::Ladder;
 
-		// The stack is probed from the item list directly
-		for (int i = 0; i < g_Level.NumItems; i++)
-		{
-			if (i == itemNumber)
-				continue;
-
-			auto& item = g_Level.Items[i];
-
-			if (item.ObjectNumber != ID_LADDER_ONE_SIDED &&
-				item.ObjectNumber != ID_LADDER_DOUBLE_SIDED)
-			{
-				continue;
-			}
-
-			int relX = item.Pose.Position.x - ladderItem.Pose.Position.x;
-			int relY = item.Pose.Position.y - ladderItem.Pose.Position.y;
-			int relZ = item.Pose.Position.z - ladderItem.Pose.Position.z;
-			int relYaw = Geometry::GetShortestAngle(item.Pose.Orientation.y, ladderItem.Pose.Orientation.y);
-
-			// Only merge ladders that are horizontally aligned.
-			bool isDoubleSidedPair = (item.ObjectNumber == ID_LADDER_DOUBLE_SIDED &&
-				ladderItem.ObjectNumber == ID_LADDER_DOUBLE_SIDED);
-
-			short flippedYaw = (short)(item.Pose.Orientation.y + ANGLE(180.0f));
-			bool isYawAligned = (abs(relYaw) <= ALIGN_YAW_TOLERANCE ||
-				(isDoubleSidedPair &&
-					abs(Geometry::GetShortestAngle(flippedYaw, ladderItem.Pose.Orientation.y)) <= ALIGN_YAW_TOLERANCE));
-
-			bool isAligned = (abs(relX) <= ALIGN_XZ_TOLERANCE &&
-				abs(relZ) <= ALIGN_XZ_TOLERANCE &&
-				isYawAligned);
-
-			if (!isAligned)
-				continue;
-
-			auto itemBounds = GetLadderBounds(item);
-			segments.push_back(StackSegment{ relY + itemBounds.Y1, relY + itemBounds.Y2, (short)item.Index });
-		}
-
-		// Grow the stack only through segments that touch or overlap vertically.
-		auto isMerged = std::vector<bool>(segments.size(), false);
-		isMerged[0] = true;
-
-		bool hasChanged = true;
-		while (hasChanged)
-		{
-			hasChanged = false;
-
-			for (int i = 1; i < (int)segments.size(); i++)
-			{
-				if (isMerged[i])
-					continue;
-
-				for (int j = 0; j < (int)segments.size(); j++)
-				{
-					if (!isMerged[j])
-						continue;
-
-					// Y grows down: the segment is connected when its extents reach a merged one.
-					bool isSeparated = (segments[i].TopY > segments[j].BottomY ||
-						segments[i].BottomY < segments[j].TopY);
-					if (isSeparated)
-						continue;
-
-					isMerged[i] = true;
-					hasChanged = true;
-					break;
-				}
-			}
-		}
-
-		int topY = segments[0].TopY;
-		int bottomY = segments[0].BottomY;
-		short lowestItemNumber = (short)itemNumber;
-
-		for (int i = 1; i < (int)segments.size(); i++)
-		{
-			if (!isMerged[i])
-				continue;
-
-			topY = std::min(topY, segments[i].TopY);
-
-			if (segments[i].BottomY > bottomY)
-			{
-				bottomY = segments[i].BottomY;
-				lowestItemNumber = segments[i].ItemNumber;
-			}
-		}
-
-		// Rebase the extents on the lowest ladder item of the stack.
-		int baseShift = g_Level.Items[lowestItemNumber].Pose.Position.y - ladderItem.Pose.Position.y;
-
-		_baseItemNumber = lowestItemNumber;
-		_topY = topY - baseShift;
-		_bottomY = bottomY - baseShift;
-		_isDoubleSided = (ladderItem.ObjectNumber == ID_LADDER_DOUBLE_SIDED);
-
-		// A double-sided ladder is symmetric under 180 degrees.
-		if (_isDoubleSided)
-			ladderItem.Pose.Orientation.y = g_Level.Items[_baseItemNumber].Pose.Orientation.y;
+		_attractor = AttractorObject(type, ladderItem.Pose.Position.ToVector3(), ladderItem.RoomNumber, ladderItem.Pose.Orientation.ToQuaternion(), points);
 	}
 
-	int LadderObject::GetBaseItemNumber() const
+	const AttractorObject& LadderObject::GetAttractor() const
 	{
-		return _baseItemNumber;
+		return _attractor;
+	}
+
+	AttractorObject& LadderObject::GetAttractor()
+	{
+		return _attractor;
 	}
 
 	bool LadderObject::IsDoubleSided() const
 	{
-		return _isDoubleSided;
+		return _attractor.IsLadderDoubleSided();
 	}
 
 	int LadderObject::GetHeight() const
 	{
-		return _bottomY -_topY;
+		return (int)round(_attractor.GetLength());
 	}
 
 	Vector3i LadderObject::GetBasePosition() const
 	{
-		auto pos = g_Level.Items[_baseItemNumber].Pose.Position;
-		pos.y += _bottomY;
-		return pos;
+		return Vector3i(_attractor.GetIntersectionAtPathDistance(_attractor.GetLength()));
 	}
 
 	Vector3i LadderObject::GetTopPosition() const
 	{
-		auto pos = g_Level.Items[_baseItemNumber].Pose.Position;
-		pos.y += _topY;
-		return pos;
+		return Vector3i(_attractor.GetIntersectionAtPathDistance(0.0f));
 	}
 
 	int LadderObject::GetAttachmentHeight(int positionY, int topOffset) const
@@ -354,7 +275,7 @@ namespace TEN::Entities::Generic
 		int topStepY = (int)CeilToStep((float)topGrabY, (float)STEP);
 		output = std::max(output, topStepY);
 
-		// Global height. Callers convert it to the collided item's space via (result - itemY).
+		// Global height. Callers convert it to the ladder item's space via (result - itemY).
 		return output;
 	}
 
@@ -364,6 +285,17 @@ namespace TEN::Entities::Generic
 		int baseY = GetBasePosition().y;
 
 		return (positionY >= topY && positionY <= baseY);
+	}
+
+	float LadderObject::GetPathDistance(int positionY) const
+	{
+		int topY = GetTopPosition().y;
+		return std::clamp((float)(positionY - topY), 0.0f, _attractor.GetLength());
+	}
+
+	int LadderObject::GetPositionY(float pathDist) const
+	{
+		return (int)round(_attractor.GetIntersectionAtPathDistance(pathDist).y);
 	}
 
 	LadderObject& GetLadderObject(const ItemInfo& item)
@@ -382,31 +314,24 @@ namespace TEN::Entities::Generic
 
 	static void DrawLadderDebug(ItemInfo& ladderItem)
 	{
-		// Draw stack bounds. Only the base item of the stack draws them, so overlapping ladders don't produce duplicate boxes.
-		const auto& ladder = GetLadderObject(ladderItem);
-		if (ladderItem.Index != ladder.GetBaseItemNumber())
-			return;
-
-		const auto& baseItem = g_Level.Items[ladder.GetBaseItemNumber()];
-		auto baseBounds = GameBoundingBox(&baseItem);
-
-		int topRelY = ladder.GetTopPosition().y - baseItem.Pose.Position.y;
-		int bottomRelY = ladder.GetBasePosition().y - baseItem.Pose.Position.y;
-
-		auto stackBounds = GameBoundingBox(baseBounds.X1, baseBounds.X2, topRelY, bottomRelY, baseBounds.Z1, baseBounds.Z2);
-		auto stackBox = stackBounds.ToBoundingOrientedBox(baseItem.Pose);
-		g_Renderer.AddDebugBox(stackBox, Vector4(0, 1, 0, 1), RendererDebugPage::None);
+		auto bounds = GetLadderBounds(ladderItem);
+		auto box = bounds.ToBoundingOrientedBox(ladderItem.Pose);
+		g_Renderer.AddDebugBox(box, Vector4(0, 1, 0, 1), RendererDebugPage::None);
 	}
 
-	static InteractionRoutine MakeLadderMountRoutine(int animNumber, bool leavesWater, int blendFrameCount = 0)
+	static void AttachPlayerToLadder(ItemInfo& interactor, ItemInfo& interactable, LadderMountContext context, LadderFace face,
+		LadderAttachHeight height, int rungReach, const Vector3i& posOffset, const EulerAngles& orientOffset);
+
+	static InteractionRoutine MakeLadderMountRoutine(int animNumber, LadderMountContext context, LadderFace face,
+		LadderAttachHeight height, int rungReach, const Vector3i& posOffset, const EulerAngles& orientOffset, bool leavesWater, int blendFrameCount = 0)
 	{
-		return [animNumber, leavesWater, blendFrameCount](ItemInfo& interactor, ItemInfo& interactable)
+		return [animNumber, context, face, height, rungReach, posOffset, orientOffset, leavesWater, blendFrameCount](ItemInfo& interactor, ItemInfo& interactable)
 		{
 			SetAnimation(interactor, animNumber, 0, blendFrameCount);
 			interactor.Animation.IsAirborne = false;
 
-			// Attach only when the mount actually starts.
-			interactor.Parenting.Attach(interactable);
+			// Attach to the ladder attractor only when the mount actually starts.
+			AttachPlayerToLadder(interactor, interactable, context, face, height, rungReach, posOffset, orientOffset);
 
 			// She is leaving the water to grab the ladder.
 			if (leavesWater)
@@ -437,11 +362,14 @@ namespace TEN::Entities::Generic
 	static LadderMountDef Mount(LadderMountContext context, LadderMountShape shape, LadderFace face, int animNumber,
 		InteractionType basisType, LadderAttachHeight height, const LadderMountParams& params = {})
 	{
+		auto basis = MakeLadderMountBasis(shape, face);
+		auto orientOffset = basis.OrientOffset.value_or(EulerAngles::Identity);
+
 		return LadderMountDef
 		{
 			context, face, params.RequiredState,
-			MakeLadderMountBasis(shape, face),
-			MakeLadderMountRoutine(animNumber, params.LeavesWater, params.BlendFrameCount),
+			basis,
+			MakeLadderMountRoutine(animNumber, context, face, height, params.RungReach, basis.PosOffset, orientOffset, params.LeavesWater, params.BlendFrameCount),
 			basisType, height, params.RungReach
 		};
 	}
@@ -641,9 +569,9 @@ namespace TEN::Entities::Generic
 
 	// Resolve the vertical attach offset in the ladder item's space.
 	static std::optional<int> GetLadderMountOffsetY(const LadderObject& ladder, const ItemInfo& ladderItem,
-		const ItemInfo& playerItem, const LadderMountDef& mount)
+		const ItemInfo& playerItem, LadderMountContext context, LadderAttachHeight height, int rungReach)
 	{
-		switch (mount.Height)
+		switch (height)
 		{
 		case LadderAttachHeight::PlayerOrigin:
 			return (playerItem.Pose.Position.y - ladderItem.Pose.Position.y);
@@ -653,10 +581,10 @@ namespace TEN::Entities::Generic
 
 		case LadderAttachHeight::Rung:
 		{
-			int attachmentY = ladder.GetAttachmentHeight(playerItem.Pose.Position.y, mount.RungReach);
+			int attachmentY = ladder.GetAttachmentHeight(playerItem.Pose.Position.y, rungReach);
 
 			// Water mounts must not push the player below the surface.
-			if (mount.Context == LadderMountContext::Water && attachmentY > playerItem.Pose.Position.y)
+			if (context == LadderMountContext::Water && attachmentY > playerItem.Pose.Position.y)
 				return std::nullopt;
 
 			return (attachmentY - ladderItem.Pose.Position.y);
@@ -664,6 +592,94 @@ namespace TEN::Entities::Generic
 		}
 
 		return std::nullopt;
+	}
+
+	static void AttachPlayerToLadder(ItemInfo& interactor, ItemInfo& interactable, LadderMountContext context, LadderFace face,
+		LadderAttachHeight height, int rungReach, const Vector3i& posOffset, const EulerAngles& orientOffset)
+	{
+		auto& player = GetLaraInfo(interactor);
+		auto& ladder = GetLadderObject(interactable);
+		auto& attrac = ladder.GetAttractor();
+
+		auto offsetY = GetLadderMountOffsetY(ladder, interactable, interactor, context, height, rungReach);
+		if (!offsetY.has_value())
+			return;
+
+		auto bounds = GameBoundingBox(&interactable);
+		int offsetZ = (face == LadderFace::Front) ? bounds.Z1 : bounds.Z2;
+
+		int worldY = interactable.Pose.Position.y + *offsetY;
+		float pathDist = ladder.GetPathDistance(worldY);
+		auto relPosOffset = Vector3((float)posOffset.x, 0.0f, (float)(posOffset.z + offsetZ));
+
+		// Preserve the current pose offset relative to the attractor target so the mount is seamless.
+		auto target = GetAttractorTargetPose(attrac, pathDist, relPosOffset, orientOffset);
+		auto targetRotMatrix = target.Orientation.ToRotationMatrix();
+		auto relDeltaPos = Vector3::Transform(interactor.Pose.Position.ToVector3() - target.Position.ToVector3(), targetRotMatrix.Invert());
+		auto relDeltaOrient = interactor.Pose.Orientation - target.Orientation;
+
+		player.Context.Attractor.Attach(interactor, attrac, pathDist, relPosOffset, orientOffset, relDeltaPos, relDeltaOrient);
+		interactor.OffsetBlend.Clear();
+		player.Context.InteractedItem = interactable.Index;
+	}
+
+	static bool IsLadderNearPlayer(const ItemInfo& playerItem, const ItemInfo& ladderItem)
+	{
+		if (ladderItem.RoomNumber == playerItem.RoomNumber)
+			return true;
+
+		const auto& room = g_Level.Rooms[playerItem.RoomNumber];
+		return (std::find(room.NeighborRoomNumbers.begin(), room.NeighborRoomNumbers.end(), (int)ladderItem.RoomNumber) != room.NeighborRoomNumbers.end());
+	}
+
+	bool FindLadderAttractor(const ItemInfo& playerItem, LadderAttractorCandidate& candidate)
+	{
+		auto bestDistSq = FLT_MAX;
+		auto found = false;
+		auto playerPos = playerItem.Pose.Position.ToVector3();
+		auto& room = g_Level.Rooms[playerItem.RoomNumber];
+
+		auto testItem = [&](int itemNumber)
+		{
+			if (itemNumber < 0 || itemNumber >= (int)g_Level.Items.size())
+				return;
+
+			auto& item = g_Level.Items[itemNumber];
+			if (!IsLadderItem(item) || (item.Flags & IFLAG_INVISIBLE))
+				return;
+
+			if (!IsLadderNearPlayer(playerItem, item))
+				return;
+
+			if (FindLadderMount(item, playerItem) == nullptr)
+				return;
+
+			auto& attrac = GetLadderObject(item).GetAttractor();
+			auto closestPos = attrac.GetIntersectionAtPathDistance(attrac.GetPathDistance(playerPos));
+			float distSq = Vector3::DistanceSquared(playerPos, closestPos);
+
+			if (distSq < bestDistSq)
+			{
+				bestDistSq = distSq;
+				candidate.Item = &item;
+				candidate.Attractor = &attrac;
+				found = true;
+			}
+		};
+
+		for (int itemNumber : room.itemNumbers)
+			testItem(itemNumber);
+
+		for (int neighborRoomNumber : room.NeighborRoomNumbers)
+		{
+			if (neighborRoomNumber < 0 || neighborRoomNumber >= (int)g_Level.Rooms.size())
+				continue;
+
+			for (int itemNumber : g_Level.Rooms[neighborRoomNumber].itemNumbers)
+				testItem(itemNumber);
+		}
+
+		return found;
 	}
 
 	static bool ApplyLadderMount(ItemInfo& ladderItem, ItemInfo& playerItem, const LadderMountDef& mount)
@@ -674,7 +690,7 @@ namespace TEN::Entities::Generic
 		if (playerItem.OffsetBlend.IsActive)
 			player.Context.InteractedItem = ladderItem.Index;
 
-		auto offsetY = GetLadderMountOffsetY(GetLadderObject(ladderItem), ladderItem, playerItem, mount);
+		auto offsetY = GetLadderMountOffsetY(GetLadderObject(ladderItem), ladderItem, playerItem, mount.Context, mount.Height, mount.RungReach);
 		if (!offsetY.has_value())
 			return false;
 
@@ -690,6 +706,227 @@ namespace TEN::Entities::Generic
 		return true;
 	}
 
+	static ItemInfo* FindLadderItemByAttractor(const AttractorObject& attrac)
+	{
+		for (int i = 0; i < (int)g_Level.Items.size(); i++)
+		{
+			auto& item = g_Level.Items[i];
+			if (!IsLadderItem(item))
+				continue;
+
+			if (&GetLadderObject(item).GetAttractor() == &attrac)
+				return &item;
+		}
+
+		return nullptr;
+	}
+
+	static ItemInfo* FindAdjacentLadder(const ItemInfo& currentItem, bool isAbove)
+	{
+		constexpr auto ALIGN_XZ_TOLERANCE = BLOCK(0.25f);
+		constexpr auto ALIGN_YAW_TOLERANCE = ANGLE(5.0f);
+		constexpr auto ALIGN_END_Y_TOLERANCE = (int)BLOCK(0.05f);
+
+		const auto& currentLadder = GetLadderObject(currentItem);
+		int currentEndY = isAbove ? currentLadder.GetTopPosition().y : currentLadder.GetBasePosition().y;
+		auto& room = g_Level.Rooms[currentItem.RoomNumber];
+
+		auto testItem = [&](int itemNumber) -> ItemInfo*
+		{
+			if (itemNumber < 0 || itemNumber >= (int)g_Level.Items.size())
+				return nullptr;
+
+			auto& item = g_Level.Items[itemNumber];
+			if (item.Index == currentItem.Index || !IsLadderItem(item))
+				return nullptr;
+
+			int relX = item.Pose.Position.x - currentItem.Pose.Position.x;
+			int relZ = item.Pose.Position.z - currentItem.Pose.Position.z;
+			if (abs(relX) > ALIGN_XZ_TOLERANCE || abs(relZ) > ALIGN_XZ_TOLERANCE)
+				return nullptr;
+
+			bool isDoubleSidedPair = (item.ObjectNumber == ID_LADDER_DOUBLE_SIDED &&
+				currentItem.ObjectNumber == ID_LADDER_DOUBLE_SIDED);
+			int relYaw = Geometry::GetShortestAngle(item.Pose.Orientation.y, currentItem.Pose.Orientation.y);
+			short flippedYaw = (short)(item.Pose.Orientation.y + ANGLE(180.0f));
+			bool isYawAligned = (abs(relYaw) <= ALIGN_YAW_TOLERANCE ||
+				(isDoubleSidedPair &&
+					abs(Geometry::GetShortestAngle(flippedYaw, currentItem.Pose.Orientation.y)) <= ALIGN_YAW_TOLERANCE));
+			if (!isYawAligned)
+				return nullptr;
+
+			const auto& ladder = GetLadderObject(item);
+			int candidateEndY = isAbove ? ladder.GetBasePosition().y : ladder.GetTopPosition().y;
+			if (abs(candidateEndY - currentEndY) <= ALIGN_END_Y_TOLERANCE)
+				return &item;
+
+			return nullptr;
+		};
+
+		for (int itemNumber : room.itemNumbers)
+		{
+			if (auto* item = testItem(itemNumber))
+				return item;
+		}
+
+		for (int neighborRoomNumber : room.NeighborRoomNumbers)
+		{
+			if (neighborRoomNumber < 0 || neighborRoomNumber >= (int)g_Level.Rooms.size())
+				continue;
+
+			for (int itemNumber : g_Level.Rooms[neighborRoomNumber].itemNumbers)
+			{
+				if (auto* item = testItem(itemNumber))
+					return item;
+			}
+		}
+
+		return nullptr;
+	}
+
+	static void SyncLadderAttractorFace(ItemInfo& playerItem, AttractorObject& attrac, float pathDist)
+	{
+		constexpr auto SETTLE_DIST_SQ_MAX = 1.0f;
+
+		if (!attrac.IsLadderDoubleSided())
+			return;
+
+		auto& attracData = GetLaraInfo(playerItem).Context.Attractor;
+
+		// Only update the face once the mount has settled on the attractor.
+		if (attracData.RelDeltaPos.LengthSquared() > SETTLE_DIST_SQ_MAX)
+			return;
+
+		auto attracPos = attrac.GetIntersectionAtPathDistance(pathDist);
+		auto invRotMatrix = Matrix::CreateFromQuaternion(attrac.GetOrientation()).Invert();
+		auto localPos = Vector3::Transform(playerItem.Pose.Position.ToVector3() - attracPos, invRotMatrix);
+
+		if ((localPos.z > 0.0f) == (attracData.RelPosOffset.z > 0.0f))
+			return;
+
+		// Mirror the offset and facing to the other face of the ladder.
+		attracData.RelPosOffset.x = -attracData.RelPosOffset.x;
+		attracData.RelPosOffset.z = -attracData.RelPosOffset.z;
+		attracData.RelOrientOffset.y = (short)(attracData.RelOrientOffset.y + ANGLE(180.0f));
+		attracData.RelDeltaPos = Vector3::Zero;
+		attracData.RelDeltaOrient = EulerAngles::Identity;
+	}
+
+	void UpdateLadderAttractor(ItemInfo& playerItem)
+	{
+		constexpr auto DELTA_LERP_ALPHA = 0.25f;
+
+		auto& player = GetLaraInfo(playerItem);
+		auto& attracData = player.Context.Attractor;
+
+		if (attracData.Attractor == nullptr || !attracData.Attractor->IsLadder())
+			return;
+
+		// Transfer to an adjacent ladder attractor when crossing a segment boundary.
+		auto& currentAttrac = *attracData.Attractor;
+		int topY = (int)round(currentAttrac.GetIntersectionAtPathDistance(0.0f).y);
+		int bottomY = (int)round(currentAttrac.GetIntersectionAtPathDistance(currentAttrac.GetLength()).y);
+		int playerY = playerItem.Pose.Position.y;
+
+		bool isAboveTop = (playerY < topY);
+		bool isBelowBottom = (playerY > bottomY);
+
+		if (isAboveTop || isBelowBottom)
+		{
+			auto* currentItem = FindLadderItemByAttractor(currentAttrac);
+			if (currentItem != nullptr)
+			{
+				auto* adjacentItem = FindAdjacentLadder(*currentItem, isAboveTop);
+				if (adjacentItem != nullptr)
+				{
+					auto& adjacentLadder = GetLadderObject(*adjacentItem);
+					auto& adjacentAttrac = adjacentLadder.GetAttractor();
+					float newPathDist = adjacentLadder.GetPathDistance(playerY);
+					auto relPosOffset = attracData.RelPosOffset;
+					auto relOrientOffset = attracData.RelOrientOffset;
+
+					// Double-sided segments may be mirrored 180 degrees between stacked items.
+					int relYaw = Geometry::GetShortestAngle(adjacentItem->Pose.Orientation.y, currentItem->Pose.Orientation.y);
+					if (abs(relYaw) > ANGLE(90.0f))
+					{
+						relPosOffset.x = -relPosOffset.x;
+						relPosOffset.z = -relPosOffset.z;
+						relOrientOffset.y = (short)(relOrientOffset.y + ANGLE(180.0f));
+					}
+
+					attracData.Update(playerItem, adjacentAttrac, newPathDist, relPosOffset, relOrientOffset);
+					player.Context.InteractedItem = adjacentItem->Index;
+				}
+			}
+		}
+
+		if (attracData.Attractor == nullptr)
+			return;
+
+		// Path distance follows the animated player height; the attractor resolves horizontal placement and orientation.
+		auto& attrac = *attracData.Attractor;
+		attracData.PathDistance = std::clamp(attrac.GetPathDistance(playerItem.Pose.Position.ToVector3()), 0.0f, attrac.GetLength());
+
+		if (playerItem.Animation.ActiveState == LS_LADDER_IDLE ||
+			playerItem.Animation.ActiveState == LS_LADDER_HANG)
+		{
+			SyncLadderAttractorFace(playerItem, attrac, attracData.PathDistance);
+		}
+
+		// Decay the residual mount offset.
+		attracData.RelDeltaPos = Vector3::Lerp(attracData.RelDeltaPos, Vector3::Zero, DELTA_LERP_ALPHA);
+		attracData.RelDeltaOrient = EulerAngles::Lerp(attracData.RelDeltaOrient, EulerAngles::Identity, DELTA_LERP_ALPHA);
+
+		auto target = GetAttractorTargetPose(attrac, attracData.PathDistance, attracData.RelPosOffset, attracData.RelOrientOffset);
+		auto deltaPos = Vector3::Transform(attracData.RelDeltaPos, target.Orientation.ToRotationMatrix());
+		playerItem.Pose.Position = target.Position + Vector3i(deltaPos);
+		playerItem.Pose.Orientation = target.Orientation + attracData.RelDeltaOrient;
+		UpdateLaraRoom(&playerItem, 0);
+	}
+
+	void HandlePlayerLadderAttractor(ItemInfo& playerItem)
+	{
+		auto& player = GetLaraInfo(playerItem);
+		auto& attracData = player.Context.Attractor;
+
+		if (attracData.Attractor == nullptr || !attracData.Attractor->IsLadder())
+			return;
+
+		if (!TestState(playerItem.Animation.ActiveState, LadderRelatedPlayerStates))
+			attracData.Detach(playerItem);
+	}
+
+	void RestoreLadderAttractor(ItemInfo& playerItem)
+	{
+		auto& player = GetLaraInfo(playerItem);
+
+		if (!TestState(playerItem.Animation.ActiveState, LadderMountedPlayerStates))
+			return;
+
+		int itemNumber = player.Context.InteractedItem;
+		if (itemNumber < 0 || itemNumber >= (int)g_Level.Items.size())
+			return;
+
+		auto& ladderItem = g_Level.Items[itemNumber];
+		if (!IsLadderItem(ladderItem))
+			return;
+
+		auto& ladder = GetLadderObject(ladderItem);
+		auto& attrac = ladder.GetAttractor();
+
+		auto face = GetPlayerFace(ladderItem, playerItem);
+		float pathDist = ladder.GetPathDistance(playerItem.Pose.Position.y);
+
+		// Preserve the current local offset and facing relative to the ladder attractor.
+		auto attracPos = attrac.GetIntersectionAtPathDistance(pathDist);
+		auto invRotMatrix = Matrix::CreateFromQuaternion(attrac.GetOrientation()).Invert();
+		auto localPos = Vector3::Transform(playerItem.Pose.Position.ToVector3() - attracPos, invRotMatrix);
+		auto relPosOffset = Vector3(localPos.x, 0.0f, localPos.z);
+		auto relOrientOffset = EulerAngles(0, (face == LadderFace::Front) ? 0 : ANGLE(180.0f), 0);
+
+		player.Context.Attractor.Attach(playerItem, attrac, pathDist, relPosOffset, relOrientOffset, Vector3::Zero, EulerAngles::Identity);
+	}
+
 	void CollideLadder(short itemNumber, ItemInfo* playerItem, CollisionInfo* coll)
 	{
 		auto& ladderItem = g_Level.Items[itemNumber];
@@ -699,22 +936,28 @@ namespace TEN::Entities::Generic
 
 		g_Hud.InteractionHighlighter.Test(*playerItem, ladderItem);
 
-		// Try to mount the ladder. Rebuild the stack once the mount test passes so
-		// that ladder segments added at runtime are included before applying the interaction.
-		auto mount = FindLadderMount(ladderItem, *playerItem);
-		if (mount != nullptr)
+		// Ladder states skip regular object collision.
+		if (TestState(playerItem->Animation.ActiveState, LadderMountedPlayerStates) ||
+			playerItem->Animation.ActiveState == LS_JUMP_BACK)
 		{
-			ladderItem.Data = LadderObject(ladderItem.Index);
+			return;
+		}
 
-			if (ApplyLadderMount(ladderItem, *playerItem, *mount))
-				return;
+		// Find the nearest ladder attractor that matches a player mount.
+		auto candidate = LadderAttractorCandidate{};
+		if (FindLadderAttractor(*playerItem, candidate) && candidate.Item != nullptr)
+		{
+			auto mount = FindLadderMount(*candidate.Item, *playerItem);
+			if (mount != nullptr)
+			{
+				candidate.Item->Data = LadderObject(candidate.Item->Index);
+
+				if (ApplyLadderMount(*candidate.Item, *playerItem, *mount))
+					return;
+			}
 		}
 
 		// Player is not mounting the ladder; do regular object collision.
-		if (!TestState(playerItem->Animation.ActiveState, LadderMountedPlayerStates) &&
-			playerItem->Animation.ActiveState != LS_JUMP_BACK)
-		{
-			ObjectCollision(itemNumber, playerItem, coll);
-		}
+		ObjectCollision(itemNumber, playerItem, coll);
 	}
 }

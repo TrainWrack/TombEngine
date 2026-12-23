@@ -11,6 +11,7 @@
 #include "Game/Lara/lara_collide.h"
 #include "Game/Lara/lara_helpers.h"
 #include "Game/Lara/lara_tests.h"
+#include "Objects/Generic/Object/Ladder.h"
 #include "Objects/Generic/Object/rope.h"
 #include "Sound/sound.h"
 #include "Specific/Input/Input.h"
@@ -1040,6 +1041,7 @@ void lara_col_ladder_idle(ItemInfo* item, CollisionInfo* coll)
 	coll->Setup.ForwardAngle = player.Control.MoveAngle;
 	coll->Setup.Radius = LARA_RADIUS;
 	GetCollisionInfo(coll, item);
+	UpdateLadderAttractor(*item);
 }
 
 // State:	  LS_LADDER_UP (175)
@@ -1098,6 +1100,7 @@ void lara_col_ladder_up(ItemInfo* item, CollisionInfo* coll)
 	coll->Setup.ForwardAngle = player.Control.MoveAngle;
 	coll->Setup.Radius = LARA_RADIUS;
 	GetCollisionInfo(coll, item);
+	UpdateLadderAttractor(*item);
 }
 
 // State:	  LS_LADDER_DOWN (176)
@@ -1158,6 +1161,7 @@ void lara_col_ladder_down(ItemInfo* item, CollisionInfo* coll)
 	coll->Setup.ForwardAngle = player.Control.MoveAngle;
 	coll->Setup.Radius = LARA_RADIUS;
 	GetCollisionInfo(coll, item);
+	UpdateLadderAttractor(*item);
 }
 
 // State:	  LS_LADDER_HANG (179)
@@ -1224,4 +1228,5 @@ void lara_col_ladder_hang(ItemInfo* item, CollisionInfo* coll)
 	coll->Setup.ForwardAngle = player.Control.MoveAngle;
 	coll->Setup.Radius = LARA_RADIUS;
 	GetCollisionInfo(coll, item);
+	UpdateLadderAttractor(*item);
 }

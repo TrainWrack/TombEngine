@@ -58,10 +58,14 @@ namespace TEN::Entities::Player
 	void PlayerAttractorData::Update(ItemInfo& playerItem, AttractorObject& attrac, float chainDist,
 		const Vector3& relPosOffset, const EulerAngles& relOrientOffset)
 	{
+		// Detach inside Attach() resets this object, so copy the deltas first.
+		auto relDeltaPos = RelDeltaPos;
+		auto relDeltaOrient = RelDeltaOrient;
+
 		Attach(
 			playerItem, attrac, chainDist,
 			relPosOffset, relOrientOffset,
-			RelDeltaPos, RelDeltaOrient);
+			relDeltaPos, relDeltaOrient);
 	}
 
 	PlayerContext::PlayerContext(const ItemInfo& item, const CollisionInfo& coll)

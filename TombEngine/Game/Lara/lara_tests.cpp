@@ -3,6 +3,7 @@
 
 #include "Scripting/Include/Flow/ScriptInterfaceFlowHandler.h"
 #include "Game/Animation/Animation.h"
+#include "Game/collision/Attractor.h"
 #include "Game/collision/collide_item.h"
 #include "Game/collision/collide_room.h"
 #include "Game/collision/Point.h"
@@ -1902,23 +1903,22 @@ bool TestLaraPoleDown(ItemInfo* item, CollisionInfo* coll)
 	return (coll->Middle.Floor > 0);
 }
 
-// Returns the ladder stack the player is currently interacting with, if any.
-static LadderObject* GetInteractedLadder(const ItemInfo& playerItem)
+// Returns the ladder attractor the player is currently attached to, if any.
+static const AttractorObject* GetInteractedLadderAttractor(const ItemInfo& playerItem)
 {
 	const auto& player = GetLaraInfo(playerItem);
 
-	int itemNumber = player.Context.InteractedItem;
-	if (itemNumber < 0 || itemNumber >= (short)g_Level.Items.size())
+	auto* attrac = player.Context.Attractor.Attractor;
+	if (attrac == nullptr || !attrac->IsLadder())
 		return nullptr;
 
-	auto& ladderItem = g_Level.Items[itemNumber];
-	if (ladderItem.ObjectNumber != ID_LADDER_ONE_SIDED &&
-		ladderItem.ObjectNumber != ID_LADDER_DOUBLE_SIDED)
-	{
-		return nullptr;
-	}
+	return attrac;
+}
 
-	return &GetLadderObject(ladderItem);
+static void GetLadderAttractorExtents(const AttractorObject& attrac, int& topY, int& bottomY)
+{
+	topY = (int)round(attrac.GetIntersectionAtPathDistance(0.0f).y);
+	bottomY = (int)round(attrac.GetIntersectionAtPathDistance(attrac.GetLength()).y);
 }
 
 bool CanClimbLadderUp(ItemInfo* item, CollisionInfo* coll)
@@ -1927,14 +1927,17 @@ bool CanClimbLadderUp(ItemInfo* item, CollisionInfo* coll)
 	constexpr auto UPPER_CEIL_BOUND = -BLOCK(1 / 8.0f);
 	constexpr auto LADDER_END_MARGIN = CLICK(0.1f);
 
-	auto* ladder = GetInteractedLadder(*item);
+	auto* ladder = GetInteractedLadderAttractor(*item);
 	if (ladder == nullptr)
 		return false;
+
+	int topY, bottomY;
+	GetLadderAttractorExtents(*ladder, topY, bottomY);
 
 	int vPos = item->Pose.Position.y + GameBoundingBox(item).Y1;
 
 	// Must still be ladder material above the player's head.
-	if ((vPos - ladder->GetTopPosition().y) < LADDER_END_MARGIN)
+	if ((vPos - topY) < LADDER_END_MARGIN)
 		return false;
 
 	// Get point collision.
@@ -1953,14 +1956,17 @@ bool CanClimbLadderDown(ItemInfo* item, CollisionInfo* coll)
 	constexpr auto LOWER_FLOOR_BOUND = BLOCK(1 / 8.0f);
 	constexpr auto LADDER_END_MARGIN = CLICK(0.75f); // Two rungs: the next step consumes one, so she halts one rung above the stack bottom.
 
-	auto* ladder = GetInteractedLadder(*item);
+	auto* ladder = GetInteractedLadderAttractor(*item);
 	if (ladder == nullptr)
 		return false;
+
+	int topY, bottomY;
+	GetLadderAttractorExtents(*ladder, topY, bottomY);
 
 	int vPos = item->Pose.Position.y + GameBoundingBox(item).Y2;
 
 	// Must still be ladder material below the player's feet.
-	if ((ladder->GetBasePosition().y - vPos) < LADDER_END_MARGIN)
+	if ((bottomY - vPos) < LADDER_END_MARGIN)
 		return false;
 
 	// Respect the ground: stop climbing down once the floor is reached.
@@ -1976,15 +1982,18 @@ bool CanHandClimbLadderDown(ItemInfo* item, CollisionInfo* coll)
 	constexpr auto LOWER_FLOOR_BOUND = BLOCK(1 / 8.0f);
 	constexpr auto LADDER_END_MARGIN = CLICK(1.25f);
 
-	auto* ladder = GetInteractedLadder(*item);
+	auto* ladder = GetInteractedLadderAttractor(*item);
 	if (ladder == nullptr)
 		return false;
+
+	int topY, bottomY;
+	GetLadderAttractorExtents(*ladder, topY, bottomY);
 
 	auto bounds = GameBoundingBox(item);
 
 	// Must still be ladder material below her hands.
 	int handY = item->Pose.Position.y + bounds.Y1;
-	if ((ladder->GetBasePosition().y - handY) < LADDER_END_MARGIN)
+	if ((bottomY - handY) < LADDER_END_MARGIN)
 		return false;
 
 	// Respect the ground: stop hand climbing down once the floor is reached.
@@ -1999,14 +2008,17 @@ bool CanHangLadder(ItemInfo* item, CollisionInfo* coll)
 	constexpr auto PROBE_DIST = BLOCK(1 / 4.0f);
 	constexpr auto LADDER_END_MARGIN = CLICK(0.75f); // Matches the halting margin of the climb down test.
 
-	auto* ladder = GetInteractedLadder(*item);
+	auto* ladder = GetInteractedLadderAttractor(*item);
 	if (ladder == nullptr)
 		return false;
+
+	int topY, bottomY;
+	GetLadderAttractorExtents(*ladder, topY, bottomY);
 
 	int vPos = item->Pose.Position.y + GameBoundingBox(item).Y2;
 
 	// Must have run out of ladder material below the player's feet.
-	if ((ladder->GetBasePosition().y - vPos) >= LADDER_END_MARGIN)
+	if ((bottomY - vPos) >= LADDER_END_MARGIN)
 		return false;
 
 	// Get point collision.
@@ -2024,14 +2036,17 @@ bool CanDismountLadderTop(ItemInfo* item, CollisionInfo* coll)
 	constexpr auto UPPER_CEIL_BOUND = -BLOCK(1 / 2.0f);
 	constexpr auto TOP_MARGIN = CLICK(0.5f);
 
-	auto* ladder = GetInteractedLadder(*item);
+	auto* ladder = GetInteractedLadderAttractor(*item);
 	if (ladder == nullptr)
 		return false;
+
+	int topY, bottomY;
+	GetLadderAttractorExtents(*ladder, topY, bottomY);
 
 	int vPos = item->Pose.Position.y + GameBoundingBox(item).Y1;
 
 	// Only the top of the ladder can be dismounted over; anywhere lower there is still ladder above her.
-	if ((vPos - ladder->GetTopPosition().y) > TOP_MARGIN)
+	if ((vPos - topY) > TOP_MARGIN)
 		return false;
 
 	// Get point collision.
@@ -2128,8 +2143,8 @@ static bool TestLadderSideClearance(const ItemInfo& item, float heightOffset)
 bool TestLaraLadderSwitchSide(ItemInfo* item, CollisionInfo* coll)
 {
 	// Only double-sided ladders can be flipped to the other face.
-	auto* ladder = GetInteractedLadder(*item);
-	if (ladder == nullptr || !ladder->IsDoubleSided())
+	auto* ladder = GetInteractedLadderAttractor(*item);
+	if (ladder == nullptr || !ladder->IsLadderDoubleSided())
 		return false;
 
 	// Probe the far face at both the head and the feet; a wall or closed sector.
@@ -2139,13 +2154,16 @@ bool TestLaraLadderSwitchSide(ItemInfo* item, CollisionInfo* coll)
 
 bool TestLaraLadderIdle(ItemInfo* item, CollisionInfo* coll)
 {
-	auto* ladder = GetInteractedLadder(*item);
+	auto* ladder = GetInteractedLadderAttractor(*item);
 	if (ladder == nullptr)
 		return false;
 
+	int topY, bottomY;
+	GetLadderAttractorExtents(*ladder, topY, bottomY);
+
 	int vPos = item->Pose.Position.y + GameBoundingBox(item).Y1;
 
-	if ((ladder->GetBasePosition().y - vPos) > CLICK(3))
+	if ((bottomY - vPos) > CLICK(3))
 		return true;
 
 	return false;

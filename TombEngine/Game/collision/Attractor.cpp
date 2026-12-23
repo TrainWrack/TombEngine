@@ -78,6 +78,16 @@ namespace TEN::Collision::Attractor
 		return _aabb;
 	}
 
+	Vector3 AttractorObject::GetPosition() const
+	{
+		return _position;
+	}
+
+	const Quaternion& AttractorObject::GetOrientation() const
+	{
+		return _orientation;
+	}
+
 	unsigned int AttractorObject::GetSegmentCount() const
 	{
 		return std::max<unsigned int>((int)_points.size() - 1, 1);
@@ -163,6 +173,41 @@ namespace TEN::Collision::Attractor
 
 		// Return end point.
 		return Vector3::Transform(_points.back(), transformMatrix);
+	}
+
+	float AttractorObject::GetPathDistance(const Vector3& pos) const
+	{
+		if (_points.size() == 1)
+			return 0.0f;
+
+		auto transformMatrix = GetTransformMatrix();
+		auto localPos = Vector3::Transform(pos, transformMatrix.Invert());
+
+		float bestDistSq = FLT_MAX;
+		float bestPathDist = 0.0f;
+		float pathDist = 0.0f;
+
+		for (int i = 0; i < (int)GetSegmentCount(); i++)
+		{
+			const auto& origin = _points[i];
+			const auto& target = _points[i + 1];
+
+			auto segment = target - origin;
+			float lengthSq = segment.LengthSquared();
+			float alpha = (lengthSq > EPSILON) ? std::clamp((localPos - origin).Dot(segment) / lengthSq, 0.0f, 1.0f) : 0.0f;
+			auto closest = origin + (segment * alpha);
+
+			float distSq = Vector3::DistanceSquared(localPos, closest);
+			if (distSq < bestDistSq)
+			{
+				bestDistSq = distSq;
+				bestPathDist = pathDist + (_segmentLengths[i] * alpha);
+			}
+
+			pathDist += _segmentLengths[i];
+		}
+
+		return bestPathDist;
 	}
 
 	AttractorCollisionData AttractorObject::GetCollision(float pathDist, short headingAngle,
@@ -269,6 +314,17 @@ namespace TEN::Collision::Attractor
 		return (_type == AttractorType::WallEdge);
 	}
 
+	bool AttractorObject::IsLadder() const
+	{
+		return (_type == AttractorType::Ladder ||
+				_type == AttractorType::LadderDoubleSided);
+	}
+
+	bool AttractorObject::IsLadderDoubleSided() const
+	{
+		return (_type == AttractorType::LadderDoubleSided);
+	}
+
 	bool AttractorObject::IsLoop() const
 	{
 		constexpr auto DIST_THRESHOLD = 1.0f;
@@ -351,6 +407,14 @@ namespace TEN::Collision::Attractor
 
 		case AttractorType::WallEdge:
 			labelString = "Wall edge";
+			break;
+
+		case AttractorType::Ladder:
+			labelString = "Ladder";
+			break;
+
+		case AttractorType::LadderDoubleSided:
+			labelString = "Double-sided ladder";
 			break;
 
 		default:
@@ -444,6 +508,16 @@ namespace TEN::Collision::Attractor
 		auto translationMatrix = Matrix::CreateTranslation(_position);
 		auto rotMatrix = Matrix::CreateFromQuaternion(_orientation);
 		return (rotMatrix * translationMatrix);
+	}
+
+	Pose GetAttractorTargetPose(const AttractorObject& attrac, float pathDist, const Vector3& relPosOffset, const EulerAngles& relOrientOffset)
+	{
+		auto center = attrac.GetIntersectionAtPathDistance(pathDist);
+		auto rotMatrix = Matrix::CreateFromQuaternion(attrac.GetOrientation());
+		auto pos = center + Vector3::Transform(relPosOffset, rotMatrix);
+		auto orient = EulerAngles(attrac.GetOrientation()) + relOrientOffset;
+
+		return Pose(Vector3i(pos), orient);
 	}
 
 	static std::vector<AttractorObject*> GetBoundedAttractors(const BoundingSphere& sphere, int roomNumber)

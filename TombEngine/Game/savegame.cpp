@@ -3122,13 +3122,17 @@ static void ParseLevel(const Save::SaveGame* s, bool hubMode)
 		if (auto* parent = item.Parenting.GetParent())
 			item.Parenting.PrevPose = parent->Pose;
 
-		// Ladder stack data is derived from item poses, so rebuild it now that all poses are restored.
+		// Ladder attractor data is derived from item poses, so rebuild it now that all poses are restored.
 		if (item.ObjectNumber == ID_LADDER_ONE_SIDED ||
 			item.ObjectNumber == ID_LADDER_DOUBLE_SIDED)
 		{
 			item.Data = LadderObject((short)i);
 		}
 	}
+
+	// Reattach the player to the ladder attractor if the savegame was made while climbing.
+	if (LaraItem != nullptr)
+		RestoreLadderAttractor(*LaraItem);
 
 	// Sync parent poses now that all items have been restored.
 	for (int i = 0; i < (int)g_Level.Items.size(); i++)
