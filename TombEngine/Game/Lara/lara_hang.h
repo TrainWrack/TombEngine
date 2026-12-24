@@ -11,6 +11,7 @@ struct CollisionInfo;
 
 void lara_as_hang(ItemInfo* item, CollisionInfo* coll);
 void lara_col_hang(ItemInfo* item, CollisionInfo* coll);
+bool TryLaraAttractorHang(ItemInfo* item, float maxDistance);
 void lara_as_shimmy_left(ItemInfo* item, CollisionInfo* coll);
 void lara_col_shimmy_left(ItemInfo* item, CollisionInfo* coll);
 void lara_as_shimmy_right(ItemInfo* item, CollisionInfo* coll);

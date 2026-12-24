@@ -14,6 +14,7 @@
 #include "Game/Lara/lara_climb.h"
 #include "Game/Lara/lara_collide.h"
 #include "Game/Lara/lara_flare.h"
+#include "Game/Lara/lara_hang.h"
 #include "Game/Lara/lara_helpers.h"
 #include "Game/Lara/lara_monkey.h"
 #include "Math/Math.h"
@@ -297,6 +298,18 @@ bool TestLaraHangJump(ItemInfo* item, CollisionInfo* coll)
 		return true;
 	}
 
+	if (TryLaraAttractorHang(item, BLOCK(0.25f)))
+	{
+		SetAnimation(item, LA_REACH_TO_HANG);
+		ResetPlayerFlex(item);
+		item->Animation.Velocity.z = 2.0f;
+		item->Animation.Velocity.y = 1.0f;
+		item->Animation.IsAirborne = true;
+		lara->Control.TurnRate = 0;
+		lara->Control.HandStatus = HandStatus::Busy;
+		return true;
+	}
+
 	if (coll->Middle.Floor < 200 || coll->CollisionType != CollisionType::Front)
 		return false;
 
@@ -359,6 +372,18 @@ bool TestLaraHangJumpUp(ItemInfo* item, CollisionInfo* coll)
 		item->Animation.IsAirborne = false;
 		item->Pose.Position.y += coll->Middle.Ceiling + (LARA_HEIGHT_MONKEY - coll->Setup.Height);
 		lara->Control.HandStatus = HandStatus::Busy;
+		return true;
+	}
+
+	if (TryLaraAttractorHang(item, BLOCK(0.25f)))
+	{
+		SetAnimation(item, LA_REACH_TO_HANG, 12);
+		ResetPlayerFlex(item);
+		item->Animation.Velocity.z = 0.0f;
+		item->Animation.Velocity.y = 0.0f;
+		item->Animation.IsAirborne = false;
+		lara->Control.HandStatus = HandStatus::Busy;
+		lara->ExtraTorsoRot = EulerAngles::Identity;
 		return true;
 	}
 
