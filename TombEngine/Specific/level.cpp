@@ -224,6 +224,7 @@ std::string ReadString()
 
 void LoadItems()
 {
+    LaraItem = nullptr;
 	g_Level.NumItems = ReadCount();
 	TENLog("Moveables: " + std::to_string(g_Level.NumItems), LogLevel::Info);
 
@@ -967,7 +968,7 @@ void LoadDynamicRoomData()
 		{
 			auto type = (AttractorType)ReadInt32();
 
-			int pointCount = ReadInt32();
+            int pointCount = ReadInt32();
 			auto points = std::vector<Vector3>{};
 			points.reserve(pointCount);
 			for (int k = 0; k < pointCount; k++)
@@ -1672,7 +1673,7 @@ bool LoadLevel(const std::string& path, bool partial)
 		if (ReadCompressedBlock(stream, false))
 		{
 			LoadDynamicRoomData();
-			LoadItems();
+            LoadItems();
 			LoadAIObjects();
 			LoadCameras();
 			LoadSoundSources();

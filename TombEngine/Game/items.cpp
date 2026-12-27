@@ -379,6 +379,15 @@ void ItemInfo::SetAnimBlend(int frameCount, const BezierCurve2& curve)
 	const auto& object = Objects[ObjectNumber];
 
 	const auto& anim = GetAnimData(*this);
+    if (anim.Frames.empty())
+    {
+        DisableAnimBlend();
+        return;
+    }
+
+    // A dispatch may use the tick after the last stored frame. Its timing has already
+    // been mapped, but both the root and renderer must sample a real outgoing pose.
+    Animation.FrameNumber = std::clamp(Animation.FrameNumber, 0, (int)anim.Frames.size() - 1);
 	auto rootMotionCounteract = anim.GetRootMotionCounteraction(Animation.FrameNumber);
 
 	const auto& rootPos = anim.Frames[Animation.FrameNumber].RootPosition;
