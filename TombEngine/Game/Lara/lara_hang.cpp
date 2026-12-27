@@ -52,6 +52,14 @@ void lara_col_hang(ItemInfo* item, CollisionInfo* coll)
 	item->Animation.IsAirborne = false;
 	item->Animation.Velocity.y = 0;
 
+    // The overhead transfer turns Lara before sector flags update for the new facing.
+    if ((item->Animation.AnimNumber == LA_MONKEY_TO_WALL_CLIMB_OVERHEAD_END ||
+         coll->Setup.PrevAnimNumber == LA_MONKEY_TO_WALL_CLIMB_OVERHEAD_END) &&
+        IsHeld(In::Action) && item->HitPoints > 0)
+    {
+        return;
+    }
+
 	if (item->Animation.AnimNumber == LA_REACH_TO_HANG ||
 		item->Animation.AnimNumber == LA_HANG_IDLE)
 	{

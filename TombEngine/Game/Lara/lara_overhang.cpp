@@ -773,7 +773,9 @@ bool LadderMonkeyExtra(ItemInfo* item, CollisionInfo* coll)
 	if (probe.IsSteepCeiling())
 		return false;
 
-	if (probe.GetBottomSector(true).Flags.Monkeyswing && (item->Pose.Position.y - coll->Setup.Height - CLICK(0.5f) <= probe.GetCeilingHeight()))
+    // The collision setup still has standing height, not the reach of a monkey swing.
+    if (probe.GetBottomSector(true).Flags.Monkeyswing &&
+        item->Pose.Position.y - probe.GetCeilingHeight() <= LARA_HEIGHT_MONKEY + CLICK(0.5f))
 	{
 		item->Animation.TargetState = LS_MONKEY_IDLE;
 		return true;
@@ -839,7 +841,7 @@ bool SlopeMonkeyExtra(ItemInfo* item, CollisionInfo* coll)
         return true;
 
     // Check for an overhead ladder around the edge of the ceiling.
-    int y = now.y - coll->Setup.Height;
+    int y = now.y - LARA_HEIGHT_MONKEY;
     auto probe = GetPointCollision(Vector3i(ahead.x, y, ahead.z), item->RoomNumber);
     if (!probe.GetBottomSector(true).Flags.IsWallClimbable(GetClimbDirectionFlags(item->Pose.Orientation.y + ANGLE(180.0f))) ||
         probe.GetFloorHeight() < now.y - CLICK(1) || probe.GetCeilingHeight() > y - CLICK(1))
@@ -854,7 +856,10 @@ bool SlopeMonkeyExtra(ItemInfo* item, CollisionInfo* coll)
 
     if (item->Animation.TargetState != LS_WALL_CLIMB_IDLE)
     {
-        SnapItemToLedge(item, coll);
+        // Animation 487 moves 249 units across the edge. Land one radius inside the ladder sector.
+        constexpr auto LADDER_ALIGNMENT = 147;
+        AlignToEdge(item, LADDER_ALIGNMENT);
+        GetLaraInfo(item)->Control.TurnRate = 0;
         item->Animation.TargetState = LS_WALL_CLIMB_IDLE;
     }
 
