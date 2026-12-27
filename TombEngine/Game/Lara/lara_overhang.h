@@ -18,8 +18,8 @@ void lara_as_sclimbstop(ItemInfo* item, CollisionInfo* coll);
 void lara_as_sclimbend(ItemInfo* item, CollisionInfo* coll);
 
 void SlopeHangExtra(ItemInfo* item, CollisionInfo* coll);
-void SlopeReachExtra(ItemInfo* item, CollisionInfo* coll);
+bool TryGrabOverhang(ItemInfo& item, const CollisionInfo& coll);
 void SlopeClimbExtra(ItemInfo* item, CollisionInfo* coll);
 void SlopeClimbDownExtra(ItemInfo* item, CollisionInfo* coll);
-void SlopeMonkeyExtra(ItemInfo* item, CollisionInfo* coll);
+bool SlopeMonkeyExtra(ItemInfo* item, CollisionInfo* coll);
 bool LadderMonkeyExtra(ItemInfo* item, CollisionInfo* coll);

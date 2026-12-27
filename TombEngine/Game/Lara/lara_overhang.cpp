@@ -6,21 +6,20 @@
 #include "Game/collision/floordata.h"
 #include "Game/collision/Point.h"
 #include "Game/control/control.h"
+#include "Game/items.h"
 #include "Game/Lara/lara.h"
 #include "Game/Lara/lara_climb.h"
 #include "Game/Lara/lara_helpers.h"
 #include "Game/Lara/lara_tests.h"
-#include "Game/items.h"
 #include "Game/Setup.h"
-#include "Objects/Generic/Object/BridgeObject.h"
+#include "Math/Geometry.h"
 #include "Scripting/Include/Flow/ScriptInterfaceFlowHandler.h"
 #include "Specific/Input/Input.h"
-#include "Specific/level.h"
 
 using namespace TEN::Collision::Floordata;
 using namespace TEN::Collision::Point;
-using namespace TEN::Entities::Generic;
 using namespace TEN::Input;
+using namespace TEN::Math;
 
 constexpr auto HORIZONTAL_ALIGN_NORTHEAST = 155;
 constexpr auto HORIZONTAL_ALIGN_SOUTHWEST = 101;
@@ -47,107 +46,17 @@ struct SlopeData
 // UTILITY FUNCTIONS
 // -----------------
 
-inline bool SlopeCheck(Vector2 slope, Vector2 goal)
+// A four-click ceiling descends one unit per unit along the facing direction.
+// Compare the plane directly: GetSurfaceTilt rounds before scaling to clicks.
+static bool IsOverhangSlope(const Vector3& normal, const Vector2& direction)
 {
-	return (slope.x == goal.x && slope.y == goal.y);
+    return abs(normal.x + normal.y * direction.x) < EPSILON &&
+           abs(normal.z + normal.y * direction.y) < EPSILON;
 }
 
-inline bool SlopeInvCheck(Vector2 slope, Vector2 goal)
+static bool IsMonkeySlope(const Vector3& normal)
 {
-	return (slope.x == -goal.x && slope.y == -goal.y);
-}
-
-short FindBridge(int tiltGrade, short orient, Vector3i& pos, int* returnHeight, int ceilingMinY = 0, int ceilingMaxY = 0)
-{
-	short bridgeSlot;
-
-	switch (tiltGrade)
-	{
-	case 0:
-		bridgeSlot = ID_BRIDGE_FLAT;
-		break;
-	case 1:
-		bridgeSlot = ID_BRIDGE_TILT1;
-		break;
-	case 2:
-		bridgeSlot = ID_BRIDGE_TILT2;
-		break;
-	case 3:
-		bridgeSlot = ID_BRIDGE_TILT3;
-		break;
-	case 4:
-		bridgeSlot = ID_BRIDGE_TILT4;
-		break;
-	default:
-		bridgeSlot = ID_BRIDGE_CUSTOM;
-		break;
-	}
-
-	int xMin = pos.x & ~WALL_MASK;
-	int xMax = xMin + WALL_MASK;
-	int zMin = pos.z & ~WALL_MASK;
-	int zMax = zMin + WALL_MASK;
-
-	for (int i = 0; i < g_Level.Items.size(); i++)
-	{
-		auto* bridgeItem = &g_Level.Items[i];
-		if (bridgeItem->ObjectNumber != bridgeSlot)
-			continue;
-
-		const auto& bridge = GetBridgeObject(*bridgeItem);
-
-		short orientDelta = (short)(bridgeItem->Pose.Orientation.y - orient);
-
-		bool orientCheck = false;
-		if (orientDelta == ANGLE(90.0f))
-			orientCheck = true;
-		else if (bridgeItem->ObjectNumber == ID_BRIDGE_FLAT)
-			orientCheck = true;
-		else if ((bridgeItem->ObjectNumber == ID_BRIDGE_TILT1 || bridgeItem->ObjectNumber == ID_BRIDGE_TILT2) && abs(orientDelta) == ANGLE(90.0f))
-			orientCheck = true;
-
-		if (!orientCheck)
-			continue;
-
-		if (bridgeItem->Pose.Position.x >= xMin &&
-			bridgeItem->Pose.Position.x <= xMax &&
-			bridgeItem->Pose.Position.z >= zMin &&
-			bridgeItem->Pose.Position.z <= zMax)
-		{
-			if (ceilingMinY || ceilingMaxY)
-			{
-				if (bridge.GetCeilingHeight == nullptr)
-					continue;
-
-				const auto& item = g_Level.Items[i];
-				*returnHeight = bridge.GetCeilingHeight(item, pos).value_or(NO_HEIGHT);
-				
-				int ceilingDist = *returnHeight - pos.y;
-				if (ceilingDist >= ceilingMinY && ceilingDist <= ceilingMaxY)
-					return i;
-			}
-			else
-			{
-				return i;
-			}
-		}
-	}
-
-	return NO_VALUE;
-}
-
-// Get the signed difference between two orientations.
-short OrientDelta(short orient1, short orient2)
-{
-	int deltaOrient = orient1 - orient2;
-
-	if (deltaOrient > ANGLE(180.0f))
-		deltaOrient -= ANGLE(360.0f);
-
-	if (deltaOrient < -ANGLE(180.0f))
-		deltaOrient += ANGLE(360.0f);
-
-	return short(deltaOrient);
+    return abs(normal.x) <= normal.y * 0.5f && abs(normal.z) <= normal.y * 0.5f;
 }
 
 // Test if inside sector strip (0-1023) in currently faced quadrant, between min and max.
@@ -198,9 +107,7 @@ void AlignToEdge(ItemInfo* item, short edgeDist)
 	if (edgeDist > WALL_MASK)
 		edgeDist = WALL_MASK;
 
-	// Align to closest cardinal facing.
-	item->Pose.Orientation.y += ANGLE(45.0f);
-	item->Pose.Orientation.y &= ANGLE(270.0f);
+    item->Pose.Orientation.y = (short)(GetQuadrant(item->Pose.Orientation.y) * ANGLE(90.0f));
 
 	// Align to faced edge.
 	switch (item->Pose.Orientation.y)
@@ -227,87 +134,30 @@ void AlignToEdge(ItemInfo* item, short edgeDist)
 	}
 }
 
-// Correct position after grabbing slope.
-bool AlignToGrab(ItemInfo* item)
+static SlopeData GetSlopeData(const ItemInfo* item)
 {
-	bool legLeft = false;
+    static const SlopeData SLOPES[] =
+    {
+        { { 0, 0, CLICK(1) },  { 0.0f, 1.0f },  (short)ClimbDirectionFlags::North, FACING_NORTH },
+        { { CLICK(1), 0, 0 },  { 1.0f, 0.0f },  (short)ClimbDirectionFlags::East,  FACING_EAST },
+        { { 0, 0, -CLICK(1) }, { 0.0f, -1.0f }, (short)ClimbDirectionFlags::South, FACING_SOUTH },
+        { { -CLICK(1), 0, 0 }, { -1.0f, 0.0f }, (short)ClimbDirectionFlags::West,  FACING_WEST }
+    };
 
-	item->Pose.Orientation.y += ANGLE(45.0f);
-	item->Pose.Orientation.y &= ANGLE(270.0f);
-
-	switch (item->Pose.Orientation.y)
-	{
-	case FACING_NORTH:
-		if (((item->Pose.Position.z + (int)CLICK(0.5f)) & ~WALL_MASK) == (item->Pose.Position.z & ~WALL_MASK))
-			item->Pose.Position.z += CLICK(0.5f);
-
-		item->Pose.Position.z = (item->Pose.Position.z & ~CLICK(1)) + HORIZONTAL_ALIGN_NORTHEAST;
-		legLeft = (item->Pose.Position.z & CLICK(1)) ? false : true;
-		break;
-
-	case FACING_SOUTH:
-		if (((item->Pose.Position.z - (int)CLICK(0.5f)) & ~WALL_MASK) == (item->Pose.Position.z & ~WALL_MASK))
-			item->Pose.Position.z -= CLICK(0.5f);
-
-		item->Pose.Position.z = (item->Pose.Position.z & ~CLICK(1)) + HORIZONTAL_ALIGN_SOUTHWEST;
-		legLeft = (item->Pose.Position.z & CLICK(1)) ? true : false;
-		break;
-
-	case FACING_WEST:
-		if (((item->Pose.Position.x - (int)CLICK(0.5f)) & ~WALL_MASK) == (item->Pose.Position.x & ~WALL_MASK))
-			item->Pose.Position.x -= CLICK(0.5f);
-
-		item->Pose.Position.x = (item->Pose.Position.x & ~CLICK(1)) + HORIZONTAL_ALIGN_SOUTHWEST;
-		legLeft = (item->Pose.Position.x & CLICK(1)) ? true : false;
-		break;
-
-	case FACING_EAST:
-		if (((item->Pose.Position.x + (int)CLICK(0.5f)) & ~WALL_MASK) == (item->Pose.Position.x & ~WALL_MASK))
-			item->Pose.Position.x += CLICK(0.5f);
-
-		item->Pose.Position.x = (item->Pose.Position.x & ~CLICK(1)) + HORIZONTAL_ALIGN_NORTHEAST;
-		legLeft = (item->Pose.Position.x & CLICK(1)) ? false : true;
-		break;
-	}
-
-	return legLeft;
+    return SLOPES[GetQuadrant(item->Pose.Orientation.y)];
 }
 
-SlopeData GetSlopeData(ItemInfo* item)
+// Snap to the grab point within a click without crossing the sector boundary.
+static bool AlignToGrab(Vector3i& position, const SlopeData& slope)
 {
-	SlopeData slopeData;
-	switch (GetQuadrant(item->Pose.Orientation.y))
-	{
-	case NORTH:
-		slopeData.Offset.z = CLICK(1);
-		slopeData.Goal.y = -4;
-		slopeData.ClimbOrient = (short)ClimbDirectionFlags::North;
-		slopeData.GoalOrient = 0;
-		break;
+    bool positive = slope.Offset.x + slope.Offset.z > 0;
+    int& axis = slope.Offset.x ? position.x : position.z;
+    int biased = axis + (positive ? CLICK(1) / 2 : -CLICK(1) / 2);
+    if ((biased & ~WALL_MASK) == (axis & ~WALL_MASK))
+        axis = biased;
 
-	case EAST:
-		slopeData.Offset.x = CLICK(1);
-		slopeData.Goal.x = -4;
-		slopeData.ClimbOrient = (short)ClimbDirectionFlags::East;
-		slopeData.GoalOrient = ANGLE(90.0f);
-		break;
-
-	case SOUTH:
-		slopeData.Offset.z = -CLICK(1);
-		slopeData.Goal.y = 4;
-		slopeData.ClimbOrient = (short)ClimbDirectionFlags::South;
-		slopeData.GoalOrient = ANGLE(180.0f);
-		break;
-
-	case WEST:
-		slopeData.Offset.x = -CLICK(1);
-		slopeData.Goal.x = 4;
-		slopeData.ClimbOrient = (short)ClimbDirectionFlags::West;
-		slopeData.GoalOrient = ANGLE(270.0f);
-		break;
-	}
-
-	return slopeData;
+    axis = (axis & ~(CLICK(1) - 1)) + (positive ? HORIZONTAL_ALIGN_NORTHEAST : HORIZONTAL_ALIGN_SOUTHWEST);
+    return ((axis & CLICK(1)) == 0) == positive;
 }
 
 // -----------------------------
@@ -321,20 +171,8 @@ void lara_col_slopeclimb(ItemInfo* item, CollisionInfo* coll)
 
 	GetCollisionInfo(coll, item);
 
-	auto slopeData = GetSlopeData(item);
-
-	auto now = item->Pose.Position;
-	auto up = Vector3i(item->Pose.Position.x - slopeData.Offset.x, item->Pose.Position.y - CLICK(1), item->Pose.Position.z - slopeData.Offset.z);
-	auto down = Vector3i(item->Pose.Position.x + slopeData.Offset.x, item->Pose.Position.y + CLICK(1), item->Pose.Position.z + slopeData.Offset.z);
-
-	auto probeNow = GetPointCollision(now, item->RoomNumber);
-	auto probeUp = GetPointCollision(up, item->RoomNumber);
-	auto probeDown = GetPointCollision(down, item->RoomNumber);
-
-	if (item->Animation.AnimNumber == LA_OVERHANG_WALL_CLIMB_SLOPE_CONCAVE)
-		return;
-
-	item->Pose.Position.y = probeNow.GetCeilingHeight() + HEIGHT_ADJUST;
+    auto probeNow = GetPointCollision(item->Pose.Position, item->RoomNumber);
+    item->Pose.Position.y = probeNow.GetCeilingHeight() + HEIGHT_ADJUST;
 
 	// Drop down if action not pressed.
 	if (!IsHeld(In::Action))
@@ -351,9 +189,17 @@ void lara_col_slopeclimb(ItemInfo* item, CollisionInfo* coll)
 		return;
 	}
 
-	if (IsHeld(In::Forward))
-	{
-		// Test for ledge over slope.
+    auto slopeData = GetSlopeData(item);
+    auto now = item->Pose.Position;
+    auto step = slopeData.Offset;
+    step.y = CLICK(1);
+
+    if (IsHeld(In::Forward))
+    {
+        auto up = now - step;
+        auto probeUp = GetPointCollision(up, item->RoomNumber);
+
+        // Test for ledge over slope.
 		short tempRoom = probeUp.GetSector().GetNextRoomNumber(up.x, up.z, false).value_or(NO_VALUE);
 		if (tempRoom != NO_VALUE)
 		{
@@ -364,51 +210,38 @@ void lara_col_slopeclimb(ItemInfo* item, CollisionInfo* coll)
 			{
 				AlignToEdge(item, FORWARD_ALIGNMENT);
 				SetAnimation(item, LA_OVERHANG_LEDGE_VAULT_START); // Ledge climb-up from slope.
+                return;
 			}
 		}
 
-		// Test for slope to overhead ladder transition (convex).
-		if (GetClimbFlags(&probeUp.GetBottomSector(true)) & slopeData.ClimbOrient &&
-			InStrip(item->Pose.Position.x, item->Pose.Position.z, item->Pose.Orientation.y, CLICK(3), CLICK(4)))
-		{
-			//if (GetPointCollision(probeUp.Block, up.x, up.y, up.z).GetCeilingHeight() - item->Pose.Position.y <= (BLOCK(1.5f) - 80))  // Check if a wall is actually there.
-			//{
-			//	AlignToEdge(item, FORWARD_ALIGNMENT);
-			//	SetAnimation(item, LA_OVERHANG_SLOPE_WALL_CLIMB_CONVEX_START);
-			//}
-		}
+        // The next sector must have room for the ladder pose above the lip.
+        if (InStrip(now.x, now.z, slopeData.GoalOrient, CLICK(3), CLICK(4)) &&
+            (GetClimbFlags(&probeUp.GetBottomSector(true)) & slopeData.ClimbOrient) &&
+            !probeUp.IsWall() && now.y - probeUp.GetCeilingHeight() >= BLOCK(1.5f))
+        {
+            AlignToEdge(item, FORWARD_ALIGNMENT);
+            SetAnimation(item, LA_OVERHANG_SLOPE_WALL_CLIMB_CONVEX_START);
+            return;
+        }
 
 		// Test for monkey at next position.
 		if (probeUp.GetBottomSector(true).Flags.Monkeyswing)
 		{
 			int yDelta = probeUp.GetCeilingHeight() - probeNow.GetCeilingHeight();
 
-			int height; // Height variable for bridge ceiling functions.
-
-			// Test for upwards slope to climb.
-			short bridge = FindBridge(4, item->Pose.Orientation.y, up, &height, -CLICK(2.5f), -CLICK(1.5f));
-			if (yDelta >= -CLICK(1.25f) && yDelta <= -CLICK(0.75f) && (SlopeCheck(GetSurfaceTilt(probeUp.GetCeilingNormal(), false).ToVector2(), slopeData.Goal) || bridge >= 0))
+            auto normal = probeUp.GetCeilingNormal();
+            if (yDelta >= -CLICK(1.25f) && yDelta <= -CLICK(0.75f) && IsOverhangSlope(normal, slopeData.Goal))
 			{
-				// Do one more check for wall/ceiling step 2 * offX / Z further to avoid lara sinking her head in wall/step.
-				auto probeWall = GetPointCollision(Vector3i((up.x - slopeData.Offset.x), (up.y - CLICK(1)), (up.z - slopeData.Offset.z)), item->RoomNumber);
-
-				if (!probeWall.GetSector().IsWall((up.x - slopeData.Offset.x), (up.z - slopeData.Offset.z)) &&
-					(probeNow.GetCeilingHeight() - probeWall.GetCeilingHeight()) > CLICK(0.5f)) // No wall or downward ceiling step.
+                // Check head clearance one step beyond the next grip.
+                auto probeWall = GetPointCollision(up - step, item->RoomNumber);
+                if (!probeWall.IsWall() && probeNow.GetCeilingHeight() - probeWall.GetCeilingHeight() > CLICK(0.5f))
 				{
-					item->Pose.Translate(0, -CLICK(1), -CLICK(1));
+                    item->Pose.Position = up;
 					SetAnimation(item, item->Animation.AnimNumber == LA_OVERHANG_IDLE_LEFT ? LA_OVERHANG_CLIMB_UP_LEFT : LA_OVERHANG_CLIMB_UP_RIGHT);
-					//item->TargetState = 62;
 				}
 			}
 
-			// Test for flat monkey (abs(slope) < 2).
-			bridge = FindBridge(0, slopeData.GoalOrient, up, &height, -CLICK(2.25f), -CLICK(1.25f));
-			if (bridge < 0)
-				bridge = FindBridge(1, slopeData.GoalOrient, up, &height, -CLICK(2.25f), -CLICK(1.25f));
-
-			// HACK: because of the different calculations of bridge height in TR4 and TEN, we need to lower yDiff tolerance to 0.9f.
-			if (yDelta > -CLICK(0.9f) && yDelta <= -CLICK(0.5f) &&
-				((abs(GetSurfaceTilt(probeUp.GetCeilingNormal(), false).ToVector2().x) <= 2 && abs(GetSurfaceTilt(probeUp.GetCeilingNormal(), false).ToVector2().y) <= 2) || bridge >= 0))
+            if (yDelta > -CLICK(0.9f) && yDelta <= -CLICK(0.5f) && IsMonkeySlope(normal))
 			{
 				SetAnimation(item, LA_OVERHANG_SLOPE_MONKEY_CONCAVE); // Slope to overhead monkey transition (concave).
 			}
@@ -416,30 +249,24 @@ void lara_col_slopeclimb(ItemInfo* item, CollisionInfo* coll)
 	}
 	else if (IsHeld(In::Back))
 	{
-		//if ((GetClimbFlags(GetPointCollision(probeNow.Block, item->Pose.Position.x, item->Pose.Position.y, item->Pose.Position.z).BottomBlock) & slopeData.ClimbOrient) &&
-		//	InStrip(item->Pose.Position.x, item->Pose.Position.z, item->Pose.Orientation.y, 0, CLICK(1)))
-		//{
-		//	AlignToEdge(item, BACKWARD_ALIGNMENT);
-		//	SetAnimation(item, LA_OVERHANG_SLOPE_WALL_CLIMB_CONCAVE); // Slope to underlying ladder transition (concave).
-		//	return;
-		//}
+        auto probeDown = GetPointCollision(now + step, item->RoomNumber);
+        if (InStrip(now.x, now.z, slopeData.GoalOrient, 0, CLICK(1)) &&
+            (GetClimbFlags(&probeNow.GetBottomSector(true)) & slopeData.ClimbOrient) &&
+            (probeDown.IsWall() || probeDown.GetCeilingHeight() >= now.y))
+        {
+            AlignToEdge(item, BACKWARD_ALIGNMENT);
+            SetAnimation(item, LA_OVERHANG_SLOPE_WALL_CLIMB_CONCAVE);
+            return;
+        }
 
 		if (probeDown.GetBottomSector(true).Flags.Monkeyswing)
 		{
-			int height;
-			int yDiff = probeDown.GetCeilingHeight() - probeNow.GetCeilingHeight();
+            int yDiff = probeDown.GetCeilingHeight() - probeNow.GetCeilingHeight();
+            auto normal = probeDown.GetCeilingNormal();
+            if (abs(yDiff) < CLICK(1) && IsMonkeySlope(normal))
+                SetAnimation(item, LA_OVERHANG_SLOPE_MONKEY_CONVEX);
 
-			// Test for flat monkey (abs(slope) < 2).
-			short bridge = FindBridge(0, slopeData.GoalOrient, down, &height, -CLICK(3), -CLICK(2));
-			if (bridge < 0)
-				bridge = FindBridge(1, slopeData.GoalOrient, down, &height, -CLICK(3), -CLICK(2));
-
-			if ((abs(yDiff) < CLICK(1) && abs(GetSurfaceTilt(probeDown.GetCeilingNormal(), false).ToVector2().x) <= 2 && abs(GetSurfaceTilt(probeDown.GetCeilingNormal(), false).ToVector2().y) <= 2) || bridge >= 0)
-				SetAnimation(item, LA_OVERHANG_SLOPE_MONKEY_CONVEX); // Force slope to underlying monkey transition (convex)
-
-			// Test for downward slope to climb.
-			bridge = FindBridge(4, slopeData.GoalOrient, down, &height, -CLICK(2.5f), -CLICK(1.5f));
-			if (yDiff >= CLICK(0.75f) && yDiff <= CLICK(1.25f) && (SlopeCheck(GetSurfaceTilt(probeDown.GetCeilingNormal(), false).ToVector2(), slopeData.Goal) || bridge >= 0))
+            if (yDiff >= CLICK(0.75f) && yDiff <= CLICK(1.25f) && IsOverhangSlope(normal, slopeData.Goal))
 			{
 				SetAnimation(item, item->Animation.AnimNumber == LA_OVERHANG_IDLE_LEFT ? LA_OVERHANG_CLIMB_DOWN_LEFT : LA_OVERHANG_CLIMB_DOWN_RIGHT);
 				return;
@@ -537,10 +364,7 @@ void lara_col_slopehang(ItemInfo* item, CollisionInfo* coll)
 			{
 				int yDiff = probeShimmy.GetCeilingHeight() - probeNow.GetCeilingHeight();
 
-				int height;
-				short bridge = FindBridge(4, slopeData.GoalOrient, shimmy, &height, -CLICK(2.5f), -CLICK(1.5f));
-
-				if ((SlopeCheck(GetSurfaceTilt(probeShimmy.GetCeilingNormal(), false).ToVector2(), slopeData.Goal) && abs(yDiff) < 64) || bridge >= 0)
+                if (abs(yDiff) < 64 && IsOverhangSlope(probeShimmy.GetCeilingNormal(), slopeData.Goal))
 					SetAnimation(item, direction < 0 ? LA_OVERHANG_SHIMMY_LEFT : LA_OVERHANG_SHIMMY_RIGHT);
 			}
 		}
@@ -593,10 +417,7 @@ void lara_col_slopeshimmy(ItemInfo* item, CollisionInfo* coll)
 	{
 		int yDiff = probeShimmy.GetCeilingHeight() - probeNow.GetCeilingHeight();
 
-		int height;
-		short bridge = FindBridge(4, slopeData.GoalOrient, shimmy, &height, -CLICK(2.5f), -CLICK(1.5f));
-
-		if ((SlopeCheck(GetSurfaceTilt(probeShimmy.GetCeilingNormal(), false).ToVector2(), slopeData.Goal) && abs(yDiff) < 64) || bridge >= 0)
+        if (abs(yDiff) < 64 && IsOverhangSlope(probeShimmy.GetCeilingNormal(), slopeData.Goal))
 			cancelShimmy = false;
 	}
 
@@ -655,7 +476,7 @@ void lara_as_slopeclimbup(ItemInfo* item, CollisionInfo* coll)
 		int length = GetFrameCount(*item);
 		int dPos = CLICK(1) - (frame * CLICK(1) / length);
 
-		item->Pose.Translate(0, dPos, dPos);
+        item->Pose.Translate(item->Pose.Orientation.y, dPos, dPos);
 		if (item->Animation.AnimNumber == LA_OVERHANG_CLIMB_UP_LEFT)
 			SetAnimation(item, frame <= 2 * length / 3 ? LA_OVERHANG_DROP_LEFT : LA_OVERHANG_DROP_RIGHT);
 		else
@@ -685,7 +506,7 @@ void lara_as_slopeclimbdown(ItemInfo* item, CollisionInfo* coll)
 		int length = GetFrameCount(*item);
 		int dPos = frame * CLICK(1) / length;
 
-		item->Pose.Translate(0, dPos, dPos);
+        item->Pose.Translate(item->Pose.Orientation.y, dPos, dPos);
 		if (item->Animation.AnimNumber == LA_OVERHANG_CLIMB_DOWN_LEFT)
 			SetAnimation(item, frame <= length / 2 ? LA_OVERHANG_DROP_LEFT : LA_OVERHANG_DROP_RIGHT);
 		else
@@ -847,8 +668,7 @@ void SlopeHangExtra(ItemInfo* item, CollisionInfo* coll)
 	{
 		if (ceilDist >= CLICK(1) && ceilDist < CLICK(2))
 		{
-			if ((GetSurfaceTilt(probeDown.GetCeilingNormal(), false).ToVector2().x / 3) == (slopeData.Goal.x / 3) ||
-				(GetSurfaceTilt(probeDown.GetCeilingNormal(), false).ToVector2().y / 3) == (slopeData.Goal.y / 3))
+            if (IsOverhangSlope(probeDown.GetCeilingNormal(), slopeData.Goal))
 			{
 				item->Animation.TargetState = LS_HANG;
 				if (IsHeld(In::Forward))
@@ -874,97 +694,75 @@ void SlopeHangExtra(ItemInfo* item, CollisionInfo* coll)
 	}*/
 }
 
-// Extends LS_REACH (11)
-void SlopeReachExtra(ItemInfo* item, CollisionInfo* coll)
+bool TryGrabOverhang(ItemInfo& item, const CollisionInfo& coll)
 {
-	if (!g_GameFlow->GetSettings()->Animations.OverhangClimb)
-		return;
+    auto slope = GetSlopeData(&item);
+    if (abs(Geometry::GetShortestAngle(item.Pose.Orientation.y, slope.GoalOrient)) >= ANGLE(33.75f) ||
+        !IsOverhangSlope(coll.CeilingNormal, slope.Goal))
+    {
+        return false;
+    }
 
-	auto slopeData = GetSlopeData(item);
+    auto position = item.Pose.Position;
+    bool left = AlignToGrab(position, slope);
+    auto probe = GetPointCollision(position, item.RoomNumber);
+    if (!probe.GetBottomSector(true).Flags.Monkeyswing || probe.IsWall() ||
+        !IsOverhangSlope(probe.GetCeilingNormal(), slope.Goal))
+    {
+        return false;
+    }
 
-	auto now = item->Pose.Position;
+    SetAnimation(item, LA_OVERHANG_HANG_SWING);
+    if (item.Animation.AnimNumber != LA_OVERHANG_HANG_SWING)
+        return false;
 
-	auto probeNow = GetPointCollision(now, item->RoomNumber);
-	
-	int ceilDist = item->Pose.Position.y - probeNow.GetCeilingHeight();
-
-	if (probeNow.GetBottomSector(true).Flags.Monkeyswing && ceilDist <= CLICK(3.5f))
-	{
-		int height;
-		short bridge = FindBridge(4, slopeData.GoalOrient, now, &height, -CLICK(4), -CLICK(2.5f));
-
-		if (abs(GetSurfaceTilt(probeNow.GetCeilingNormal(), false).ToVector2().x) > 2 || abs(GetSurfaceTilt(probeNow.GetCeilingNormal(), false).ToVector2().y) > 2 || bridge >= 0)
-		{
-			bool disableGrab = true;
-			if (SlopeCheck(GetSurfaceTilt(probeNow.GetCeilingNormal(), false).ToVector2(), slopeData.Goal) || bridge >= 0)
-			{
-				if (abs(OrientDelta(item->Pose.Orientation.y, slopeData.GoalOrient)) < ANGLE(33.75f))
-					disableGrab = false;
-			}
-
-			if (disableGrab)
-				ClearAction(In::Action); // HACK.
-		}
-	}
+    position.y = probe.GetCeilingHeight() + HEIGHT_ADJUST;
+    item.Pose.Position = position;
+    item.Pose.Orientation.y = slope.GoalOrient;
+    auto& player = GetLaraInfo(item);
+    player.Control.TurnRate = 0;
+    player.Context.NextCornerPos.Orientation.z = left;
+    return true;
 }
 
-// Extends LS_CLIMB_IDLE (56)
+static bool AlignToLadderOverhang(ItemInfo* item, bool below)
+{
+    auto slope = GetSlopeData(item);
+    auto position = item->Pose.Position;
+    if (below)
+    {
+        position += slope.Offset;
+        position.y += CLICK(1);
+    }
+
+    auto probe = GetPointCollision(position, item->RoomNumber);
+    int distance = probe.GetCeilingHeight() - item->Pose.Position.y;
+    if (below ? (distance < 0 || distance > CLICK(1)) : (distance < -CLICK(4) || distance > -CLICK(3)))
+        return false;
+
+    if (!probe.GetBottomSector(true).Flags.Monkeyswing || !IsOverhangSlope(probe.GetCeilingNormal(), slope.Goal))
+        return false;
+
+    item->Pose.Position.y = probe.GetCeilingHeight() + (below ? -156 : 900);
+    return true;
+}
+
 void SlopeClimbExtra(ItemInfo* item, CollisionInfo* coll)
 {
-	if (!g_GameFlow->GetSettings()->Animations.OverhangClimb)
-		return;
+    if (!g_GameFlow->GetSettings()->Animations.OverhangClimb || item->Animation.AnimNumber != LA_WALL_CLIMB_IDLE ||
+        !IsHeld(In::Action) || IsHeld(In::Jump) || item->HitPoints <= 0)
+    {
+        return;
+    }
 
-	auto slopeData = GetSlopeData(item);
-
-	auto now = item->Pose.Position;
-	auto down = Vector3i(item->Pose.Position.x + slopeData.Offset.x, item->Pose.Position.y + CLICK(1), item->Pose.Position.z + slopeData.Offset.z);
-
-	auto probeNow = GetPointCollision(now, item->RoomNumber);
-	auto probeDown = GetPointCollision(down, item->RoomNumber);
-
-	// Block for ladder to overhead slope transition.
-	if (item->Animation.AnimNumber == LA_WALL_CLIMB_IDLE)
-	{
-		if (IsHeld(In::Forward))
-		{
-			int ceilDist = probeNow.GetCeilingHeight() - item->Pose.Position.y;
-
-			if (probeNow.GetBottomSector(true).Flags.Monkeyswing && ceilDist >= -CLICK(4) && ceilDist <= -CLICK(3))
-			{
-				short facing = item->Pose.Orientation.y + ANGLE(45.0f);
-				facing &= ANGLE(270.0f);
-
-				int height;
-				short bridge = FindBridge(4, facing, now, &height, -CLICK(4), -CLICK(3)); 
-
-				if (SlopeCheck(GetSurfaceTilt(probeNow.GetCeilingNormal(), false).ToVector2(), slopeData.Goal) || bridge >= 0)
-				{
-					item->Pose.Position.y = probeNow.GetCeilingHeight() + 900;
-					SetAnimation(item, LA_OVERHANG_WALL_CLIMB_SLOPE_CONCAVE); // Ladder to overhead slope transition (concave).
-				}
-			}
-		}
-
-		if (IsHeld(In::Back))
-		{
-			int ceilDist = probeDown.GetCeilingHeight() - item->Pose.Position.y;
-
-			if (probeDown.GetBottomSector(true).Flags.Monkeyswing && ceilDist >= 0 && ceilDist <= CLICK(1))
-			{
-				short facing = item->Pose.Orientation.y + ANGLE(45.0f);
-				facing &= ANGLE(270.0f);
-
-				int height;
-				short bridge = FindBridge(4, facing, down, &height, -CLICK(0.5f), -CLICK(0.25f)); 
-
-				if (SlopeCheck(GetSurfaceTilt(probeDown.GetCeilingNormal(), false).ToVector2(), slopeData.Goal) || bridge >= 0)
-				{
-					item->Pose.Position.y = probeDown.GetCeilingHeight() - 156;
-					SetAnimation(item, LA_OVERHANG_WALL_CLIMB_SLOPE_CONVEX); // Ladder to underlying slope transition (convex).
-				}
-			}
-		}
-	}
+    if (IsHeld(In::Forward) && AlignToLadderOverhang(item, false))
+    {
+        SetAnimation(item, LA_OVERHANG_WALL_CLIMB_SLOPE_CONCAVE);
+    }
+    else if (IsHeld(In::Back) && AlignToLadderOverhang(item, true))
+    {
+        SetAnimation(item, LA_OVERHANG_WALL_CLIMB_SLOPE_CONVEX);
+    }
 }
 
 // Extends LS_WALL_CLIMB_IDLE (56)
@@ -984,168 +782,81 @@ bool LadderMonkeyExtra(ItemInfo* item, CollisionInfo* coll)
 	return false;
 }
 
-// Extends LS_WALL_CLIMB_DOWN (61)
 void SlopeClimbDownExtra(ItemInfo* item, CollisionInfo* coll)
 {
-	if (!g_GameFlow->GetSettings()->Animations.OverhangClimb)
-		return;
-
-	auto slopeData = GetSlopeData(item);
-
-	auto down = Vector3i(item->Pose.Position.x + slopeData.Offset.x, item->Pose.Position.y + CLICK(1), item->Pose.Position.z + slopeData.Offset.z);
-	
-	auto probeDown = GetPointCollision(down, item->RoomNumber);
-
-	if (item->Animation.AnimNumber == LA_WALL_CLIMB_DOWN) // Make Lara stop before underlying slope ceiling at correct height.
-	{
-		if (IsHeld(In::Back))
-		{
-			int ceilDist = probeDown.GetCeilingHeight() - item->Pose.Position.y;
-
-			if (probeDown.GetBottomSector(true).Flags.Monkeyswing && ceilDist >= 0 && ceilDist <= CLICK(1))
-			{
-				short facing = item->Pose.Orientation.y + ANGLE(45.0f);
-				facing &= ANGLE(270.0f);
-
-				int height;
-				short bridge = FindBridge(4, facing, down, &height, -CLICK(0.5f), -CLICK(0.25f));
-
-				if (SlopeCheck(GetSurfaceTilt(probeDown.GetCeilingNormal(), false).ToVector2(), slopeData.Goal) || bridge >= 0)
-				{
-					item->Pose.Position.y = probeDown.GetCeilingHeight() - 156;
-					item->Animation.TargetState = LS_WALL_CLIMB_IDLE;
-				}
-			}
-
-			// Old block.
-			/*if (probeDown.BottomBlock->Flags.Monkeyswing)
-			{
-				int midpoint = 29; // HACK: lara_col_climb_down func, case for frame 29, dehardcode later.
-				
-				//down.y += 256;
-				int height;
-				if (!GetFrameNumber(item, 0))
-				{
-					short bridge = FindBridge(4, slopeData.GoalOrient, down, &height, -CLICK(3), CLICK(4));
-					if (ceilDist < CLICK(1) && (bridge >= 0 || SlopeCheck(probeDown.CeilingTilt, slopeData.Goal)))
-						item->Animation.TargetState = LS_WALL_CLIMB_IDLE;
-				}
-				else if (GetFrameNumber(item, 0) == midpoint)
-				{
-					short bridge = FindBridge(4, slopeData.GoalOrient, down, &height, -CLICK(2), CLICK(5));
-					if (ceilDist < CLICK(1) * 2 && (bridge >= 0 || SlopeCheck(probeDown.CeilingTilt, slopeData.Goal)))
-					{
-						item->Pose.Position.y += CLICK(1); // Do midpoint Y translation.
-						item->Animation.TargetState = LS_WALL_CLIMB_IDLE;
-					}
-				}
-			}*/
-		}
-	}
+    if (g_GameFlow->GetSettings()->Animations.OverhangClimb && item->Animation.AnimNumber == LA_WALL_CLIMB_DOWN &&
+        IsHeld(In::Action) && IsHeld(In::Back) && item->HitPoints > 0 && AlignToLadderOverhang(item, true))
+    {
+        item->Animation.TargetState = LS_WALL_CLIMB_IDLE;
+    }
 }
 
-// Extends LS_MONKEY_IDLE (75)
-void SlopeMonkeyExtra(ItemInfo* item, CollisionInfo* coll)
+static bool TryMonkeyToOverhang(ItemInfo& item, const SlopeData& slope, const Vector3i& ahead)
 {
-	auto* lara = GetLaraInfo(item);
+    if (item.Animation.AnimNumber != LA_MONKEY_IDLE &&
+        !(item.Animation.AnimNumber == LA_REACH_TO_MONKEY && item.Animation.FrameNumber >= 54))
+    {
+        return false;
+    }
 
-	if (!g_GameFlow->GetSettings()->Animations.OverhangClimb)
-		return;
+    const auto& pos = item.Pose.Position;
+    if (abs(Geometry::GetShortestAngle(slope.GoalOrient, item.Pose.Orientation.y)) > ANGLE(30.0f) ||
+        !InStrip(pos.x, pos.z, slope.GoalOrient, 0, SLOPE_ALIGNMENT))
+    {
+        return false;
+    }
 
-	auto slopeData = GetSlopeData(item);
+    auto probe = GetPointCollision(ahead, item.RoomNumber);
+    if (!probe.GetBottomSector(true).Flags.Monkeyswing || probe.IsWall())
+        return false;
 
-	auto now = item->Pose.Position;
-	auto down = Vector3i(item->Pose.Position.x + slopeData.Offset.x, item->Pose.Position.y + CLICK(1), item->Pose.Position.z + slopeData.Offset.z);
+    int delta = probe.GetCeilingHeight() - GetPointCollision(item).GetCeilingHeight();
+    if (delta == 0 || abs(delta) >= CLICK(1) ||
+        !IsOverhangSlope(probe.GetCeilingNormal(), delta > 0 ? slope.Goal : -slope.Goal))
+    {
+        return false;
+    }
 
-	auto probeNow = GetPointCollision(now, item->RoomNumber);
-	auto probeDown = GetPointCollision(down, item->RoomNumber);
+    int animation = delta > 0 ? LA_OVERHANG_MONKEY_SLOPE_CONCAVE : LA_OVERHANG_MONKEY_SLOPE_CONVEX;
+    SetAnimation(item, animation);
+    if (item.Animation.AnimNumber != animation)
+        return false;
 
-	if (item->Animation.AnimNumber == LA_REACH_TO_MONKEY) // Manage proper grabbing of monkey slope on forward jump.
-	{
-		int ceilDist = item->Pose.Position.y - probeNow.GetCeilingHeight();
+    AlignToEdge(&item, SLOPE_ALIGNMENT);
+    GetLaraInfo(item).Control.TurnRate = 0;
+    return true;
+}
 
-		if (probeNow.GetBottomSector(true).Flags.Monkeyswing && ceilDist <= CLICK(3.5f))
-		{
-			short facing = item->Pose.Orientation.y + ANGLE(45.0f);
-			facing &= 0xC000;
+bool SlopeMonkeyExtra(ItemInfo* item, CollisionInfo* coll)
+{
+    if (!g_GameFlow->GetSettings()->Animations.OverhangClimb || !IsHeld(In::Forward))
+        return false;
 
-			int height;
-			short bridge = FindBridge(4, facing, now, &height, -CLICK(3.5f), -CLICK(2.5f)); 
+    auto slope = GetSlopeData(item);
+    const auto& now = item->Pose.Position;
+    auto ahead = now + slope.Offset;
+    if (TryMonkeyToOverhang(*item, slope, ahead))
+        return true;
 
-			if (SlopeCheck(GetSurfaceTilt(probeNow.GetCeilingNormal(), false).ToVector2(), slopeData.Goal) || bridge >= 0)
-			{
-				lara->Context.NextCornerPos.Orientation.z = AlignToGrab(item);
+    // Check for an overhead ladder around the edge of the ceiling.
+    int y = now.y - coll->Setup.Height;
+    auto probe = GetPointCollision(Vector3i(ahead.x, y, ahead.z), item->RoomNumber);
+    if (!probe.GetBottomSector(true).Flags.IsWallClimbable(GetClimbDirectionFlags(item->Pose.Orientation.y + ANGLE(180.0f))) ||
+        probe.GetFloorHeight() < now.y - CLICK(1) || probe.GetCeilingHeight() > y - CLICK(1))
+    {
+        return false;
+    }
 
-				/*int ceiling = GetPointCollision(probeNow.Block, item->Pose.Position.x, item->Pose.Position.y, item->Pose.Position.z).GetCeilingHeight();
-				item->Pose.Position.y = ceiling + HEIGHT_ADJUST;*/
+    probe = GetPointCollision(Vector3i(ahead.x, y - CLICK(2), ahead.z), probe.GetRoomNumber());
+    probe = GetPointCollision(Vector3i(now.x, y - CLICK(2), now.z), probe.GetRoomNumber());
+    if (probe.GetFloorHeight() > y - CLICK(1) && probe.GetCeilingHeight() < y - CLICK(1))
+        return false;
 
-				SetAnimation(item, LA_OVERHANG_HANG_SWING);
-			}
-		}
-	}
+    if (item->Animation.TargetState != LS_WALL_CLIMB_IDLE)
+    {
+        SnapItemToLedge(item, coll);
+        item->Animation.TargetState = LS_WALL_CLIMB_IDLE;
+    }
 
-	if (IsHeld(In::Forward)) // Monkey to slope transitions.
-	{
-		if (probeNow.GetBottomSector(true).Flags.Monkeyswing &&
-			((item->Animation.AnimNumber == LA_REACH_TO_MONKEY && item->Animation.FrameNumber >= 54) || item->Animation.AnimNumber == LA_MONKEY_IDLE))
-		{
-			if (abs(OrientDelta(slopeData.GoalOrient, item->Pose.Orientation.y)) <= ANGLE(30.0f) &&
-				InStrip(item->Pose.Position.x, item->Pose.Position.z, item->Pose.Orientation.y, 0, CLICK(0.5f)))
-			{
-				/*if (probeDown.BottomBlock->Flags.Monkeyswing)
-				{
-					int ceiling = GetPointCollision(probeDown.Block, down.x, now.y, down.z).GetCeilingHeight();
-					int yDiff = ceiling - probeNow.GetCeilingHeight();
-
-					int height;
-					short bridge = FindBridge(4, slopeData.GoalOrient, down, &height, -CLICK(7) >> 1, -CLICK(5) >> 1);
-					if ((SlopeCheck(probeDown.CeilingTilt, slopeData.Goal) && yDiff > 0 && yDiff < CLICK(1)) || bridge >= 0)
-					{
-						AlignToEdge(item, SLOPE_ALIGNMENT);
-						SetAnimation(item, LA_OVERHANG_MONKEY_SLOPE_CONCAVE); // Transition from monkey to underlying slope (concave).
-						return;
-						//item->Pose.Position.y = ceiling + 496;
-						//PerformFlipeffect(NULL, 51, 1, 2); // Disable the UP key command for 2 sec // HACK!!!
-					}
-
-					bridge = FindBridge(4, slopeData.GoalOrient + ANGLE(180.0f), down, &height, -CLICK(5), -CLICK(4));
-					if ((SlopeInvCheck(probeDown.CeilingTilt, slopeData.Goal) && yDiff > -CLICK(1) && yDiff < 0) || bridge >= 0)
-					{
-						AlignToEdge(item, SLOPE_ALIGNMENT);
-						SetAnimation(item, LA_OVERHANG_MONKEY_SLOPE_CONVEX); // Transition from monkey to overhanging slope (convex).
-						return;
-						//item->Pose.Position.y = ceiling + 914;
-					}
-				}*/
-			}
-		}
-
-		if (lara->Control.CanMonkeySwing)
-		{
-			// Additional overhang ladder tests.
-
-			int y = item->Pose.Position.y - coll->Setup.Height;
-			auto probe = GetPointCollision(Vector3i(down.x, item->Pose.Position.y - coll->Setup.Height, down.z), item->RoomNumber);
-
-			if (probe.GetBottomSector(true).Flags.IsWallClimbable(GetClimbDirectionFlags(item->Pose.Orientation.y + ANGLE(180.0f))) &&
-				probe.GetFloorHeight() >= (item->Pose.Position.y - CLICK(1)) &&
-				probe.GetCeilingHeight() <= (y - CLICK(1)))
-			{
-				// Primary checks succeeded, now do C-shaped secondary probing.
-				probe = GetPointCollision(Vector3i(down.x, y, down.z), probe.GetRoomNumber());
-				probe = GetPointCollision(Vector3i(down.x, y - CLICK(2), down.z), probe.GetRoomNumber());
-				probe = GetPointCollision(Vector3i(now.x, y - CLICK(2), now.z), probe.GetRoomNumber());
-
-				if (probe.GetFloorHeight() <= (y - CLICK(1)) ||
-					probe.GetCeilingHeight() >= (y - CLICK(1)))
-				{
-					if (item->Animation.TargetState != LS_WALL_CLIMB_IDLE)
-					{
-						SnapItemToLedge(item, coll);
-						item->Animation.TargetState = LS_WALL_CLIMB_IDLE;
-					}
-				}
-			}
-		}
-	}
+    return true;
 }

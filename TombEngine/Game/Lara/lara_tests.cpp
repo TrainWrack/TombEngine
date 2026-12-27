@@ -16,6 +16,7 @@
 #include "Game/Lara/lara_flare.h"
 #include "Game/Lara/lara_helpers.h"
 #include "Game/Lara/lara_monkey.h"
+#include "Game/Lara/lara_overhang.h"
 #include "Math/Math.h"
 #include "Objects/Generic/Object/Ladder.h"
 #include "Specific/configuration.h"
@@ -278,6 +279,32 @@ bool TestLaraHang(ItemInfo* item, CollisionInfo* coll)
 	return result;
 }
 
+static bool TryGrabMonkeySwing(ItemInfo& item, const CollisionInfo& coll, LaraAnim animation)
+{
+    if (!CanGrabMonkeySwing(item, coll))
+        return false;
+
+    if (coll.Middle.CeilingSlope && g_GameFlow->GetSettings()->Animations.OverhangClimb)
+    {
+        if (!TryGrabOverhang(item, coll))
+            return false;
+    }
+    else
+    {
+        SetAnimation(item, animation);
+        item.Pose.Position.y += coll.Middle.Ceiling + (LARA_HEIGHT_MONKEY - coll.Setup.Height);
+    }
+
+    if (animation == LA_REACH_TO_MONKEY || item.Animation.AnimNumber == LA_OVERHANG_HANG_SWING)
+        ResetPlayerFlex(&item);
+
+    item.Animation.Velocity.z = 0;
+    item.Animation.Velocity.y = 0;
+    item.Animation.IsAirborne = false;
+    GetLaraInfo(item).Control.HandStatus = HandStatus::Busy;
+    return true;
+}
+
 bool TestLaraHangJump(ItemInfo* item, CollisionInfo* coll)
 {
 	auto* lara = GetLaraInfo(item);
@@ -285,17 +312,8 @@ bool TestLaraHangJump(ItemInfo* item, CollisionInfo* coll)
 	if (!IsHeld(In::Action) || item->HitPoints <= 0 || lara->Control.HandStatus != HandStatus::Free || coll->HitStatic)
 		return false;
 
-	if (CanGrabMonkeySwing(*item, *coll))
-	{
-		SetAnimation(item, LA_REACH_TO_MONKEY);
-		ResetPlayerFlex(item);
-		item->Animation.Velocity.z = 0;
-		item->Animation.Velocity.y = 0;
-		item->Animation.IsAirborne = false;
-		item->Pose.Position.y += coll->Middle.Ceiling + (LARA_HEIGHT_MONKEY - coll->Setup.Height);
-		lara->Control.HandStatus = HandStatus::Busy;
-		return true;
-	}
+    if (TryGrabMonkeySwing(*item, *coll, LA_REACH_TO_MONKEY))
+        return true;
 
 	if (coll->Middle.Floor < 200 || coll->CollisionType != CollisionType::Front)
 		return false;
@@ -350,16 +368,8 @@ bool TestLaraHangJumpUp(ItemInfo* item, CollisionInfo* coll)
 	if (!IsHeld(In::Action) || item->HitPoints <= 0 || lara->Control.HandStatus != HandStatus::Free || coll->HitStatic)
 		return false;
 
-	if (CanGrabMonkeySwing(*item, *coll))
-	{
-		SetAnimation(item, LA_JUMP_UP_TO_MONKEY);
-		item->Animation.Velocity.z = 0;
-		item->Animation.Velocity.y = 0;
-		item->Animation.IsAirborne = false;
-		item->Pose.Position.y += coll->Middle.Ceiling + (LARA_HEIGHT_MONKEY - coll->Setup.Height);
-		lara->Control.HandStatus = HandStatus::Busy;
-		return true;
-	}
+    if (TryGrabMonkeySwing(*item, *coll, LA_JUMP_UP_TO_MONKEY))
+        return true;
 
 	if (coll->CollisionType != CollisionType::Front)
 		return false;
