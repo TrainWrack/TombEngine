@@ -9,7 +9,6 @@
 #include "Game/Lara/lara_tests.h"
 #include "Game/Lara/lara_helpers.h"
 #include "Game/Lara/lara_basic.h"
-#include "Game/Lara/lara_overhang.h"
 #include "Game/Lara/lara_slide.h"
 #include "Game/Setup.h"
 #include "Scripting/Include/Flow/ScriptInterfaceFlowHandler.h"
@@ -241,9 +240,6 @@ void lara_col_reach(ItemInfo* item, CollisionInfo* coll)
 	coll->Setup.Radius = coll->Setup.Radius * 1.2f;
 	coll->Setup.Mode = CollisionProbeMode::FreeForward;
 	GetCollisionInfo(coll, item);
-
-	// Overhang hook.
-	SlopeReachExtra(item, coll);
 
 	if (TestLaraHangJump(item, coll))
 		return;

@@ -44,9 +44,6 @@ void lara_as_monkey_idle(ItemInfo* item, CollisionInfo* coll)
 		return;
 	}
 
-	// Overhang hook.
-	SlopeMonkeyExtra(item, coll);
-
 	// NOTE: Shimmy locks orientation.
 	if ((IsHeld(In::Left) &&
 			!(IsHeld(In::StepLeft) || (IsHeld(In::Walk) && IsHeld(In::Left)))) ||
@@ -78,6 +75,9 @@ void lara_as_monkey_idle(ItemInfo* item, CollisionInfo* coll)
 			item->Animation.TargetState = LS_MONKEY_IDLE;
 			return;
 		}
+
+        if (SlopeMonkeyExtra(item, coll))
+            return;
 
 		if (IsHeld(In::Forward) && CanMonkeySwingForward(*item, *coll))
 		{

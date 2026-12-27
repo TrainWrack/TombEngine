@@ -112,8 +112,8 @@ namespace TEN::Scripting
 		// @tfield[opt=true] bool crawlspaceSwandive When enabled, player will be able to swandive into crawlspaces.
 		"crawlspaceSwandive", &AnimSettings::CrawlspaceDive,
 
-		// Overhang climbing.
-		// @tfield bool overhangClimb Enables overhang climbing feature. Currently does not work.
+        /// Overhang climbing.
+        // @tfield[opt=false] bool overhangClimb Enables climbing on four-click monkey swing slopes.
 		"overhangClimb", &AnimSettings::OverhangClimb,
 
 		// Extended slide mechanics.
