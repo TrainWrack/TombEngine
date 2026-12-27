@@ -122,6 +122,7 @@ namespace TEN::Animation
 	const FrameData& GetLastFrame(GAME_OBJECT_ID objectID, int animNumber);
 
 	const StateDispatchData* GetStateDispatch(const ItemInfo& item, int targetStateID = NO_VALUE);
+    const StateDispatchData* GetStateDispatch(const ItemInfo& item, int targetStateID, int frameNumber);
 
 	int   GetNextAnimState(const ItemInfo& item);
 	int   GetNextAnimState(GAME_OBJECT_ID objectID, int animNumber);

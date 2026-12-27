@@ -7,12 +7,13 @@
 #include "Game/control/control.h"
 #include "Game/control/los.h"
 #include "Game/items.h"
-#include "Game/Lara/PlayerContext.h"
+#include "Game/Lara/Context/Vault.h"
 #include "Game/Lara/lara.h"
-#include "Game/Lara/lara_tests.h"
 #include "Game/Lara/lara_collide.h"
 #include "Game/Lara/lara_flare.h"
 #include "Game/Lara/lara_helpers.h"
+#include "Game/Lara/lara_tests.h"
+#include "Game/Lara/PlayerContext.h"
 #include "Scripting/Include/Flow/ScriptInterfaceFlowHandler.h"
 #include "Specific/Input/Input.h"
 #include "Specific/level.h"
@@ -21,20 +22,48 @@ using namespace TEN::Animation;
 using namespace TEN::Entities::Player;
 using namespace TEN::Input;
 
-// State:	  LS_CRAWL_VAULT (194)
-// Collision: lara_void_func()
+static bool TryCrawlVault(ItemInfo& item, CollisionInfo& coll)
+{
+    if (!IsHeld(In::Action) && !IsHeld(In::Jump))
+        return false;
+
+    // The above-water controller resets these to standing dimensions before control.
+    coll.Setup.Radius = LARA_RADIUS_CRAWL;
+    coll.Setup.Height = LARA_HEIGHT_CRAWL;
+    auto context = GetCrawlVaultClimbContext(item, coll);
+    if (!context)
+        return false;
+
+    item.Animation.TargetState = context->TargetStateID;
+    SetPlayerClimb(item, *context);
+    return true;
+}
+
+static bool TryCrawlForward(ItemInfo& item, CollisionInfo& coll)
+{
+    if (TryCrawlVault(item, coll))
+        return true;
+
+    if (!CanCrawlForward(item, coll))
+        return false;
+
+    item.Animation.TargetState = LS_CRAWL_FORWARD;
+    return true;
+}
+
+// States: LS_CRAWL_STEP_UP and LS_CRAWL_STEP_DOWN.
+// Collision: lara_void_func().
 void lara_as_crawl_vault(ItemInfo* item, CollisionInfo* coll)
 {
-	auto& player = GetLaraInfo(*item);
+    auto& player = GetLaraInfo(*item);
+    player.Control.Look.Mode = LookMode::None;
+    coll->Setup.EnableObjectPush = false;
+    coll->Setup.EnableSpasm = false;
+    Camera.targetDistance = BLOCK(1);
+    Camera.flags = CF_FOLLOW_CENTER;
 
-	// Setup
-	player.Control.CanLook = false;
-	coll->Setup.EnableObjectPush = false;
-	coll->Setup.EnableSpasm = false;
-	Camera.targetDistance = BLOCK(1);
-	Camera.flags = CF_FOLLOW_CENTER;
-
-	item->Animation.TargetState = LS_CRAWL_IDLE;
+    HandlePlayerAttractorParent(*item);
+    item->Animation.TargetState = LS_CRAWL_IDLE;
 }
 
 // -------
@@ -438,21 +467,8 @@ void lara_as_crawl_idle(ItemInfo* item, CollisionInfo* coll)
 
 		if (IsHeld(In::Forward))
 		{
-			auto crawlVaultContext = TestLaraCrawlVault(item, coll);
-
-			if ((IsHeld(In::Action) || IsHeld(In::Jump)) && crawlVaultContext.Success)
-			{
-				item->Animation.TargetState = crawlVaultContext.TargetState;
-				ResetPlayerTurnRateY(*item);
-				ResetPlayerFlex(item);
-				return;
-			}
-
-			if (CanCrawlForward(*item, *coll))
-			{
-				item->Animation.TargetState = LS_CRAWL_FORWARD;
-				return;
-			}
+            if (TryCrawlForward(*item, *coll))
+                return;
 		}
 		else if (IsHeld(In::Back))
 		{
@@ -569,7 +585,9 @@ void lara_as_crawl_forward(ItemInfo* item, CollisionInfo* coll)
 
 		if (IsHeld(In::Forward))
 		{
-			item->Animation.TargetState = LS_CRAWL_FORWARD;
+            if (!TryCrawlVault(*item, *coll))
+                item->Animation.TargetState = LS_CRAWL_FORWARD;
+
 			return;
 		}
 
@@ -743,11 +761,8 @@ void lara_as_crawl_turn_left(ItemInfo* item, CollisionInfo* coll)
 			return;
 		}
 
-		if (IsHeld(In::Forward) && CanCrawlForward(*item, *coll))
-		{
-			item->Animation.TargetState = LS_CRAWL_FORWARD;
-			return;
-		}
+        if (IsHeld(In::Forward) && TryCrawlForward(*item, *coll))
+            return;
 
 		if (IsHeld(In::Back) && CanCrawlBackward(*item, *coll))
 		{
@@ -804,11 +819,8 @@ void lara_as_crawl_turn_right(ItemInfo* item, CollisionInfo* coll)
 			return;
 		}
 
-		if (IsHeld(In::Forward) && CanCrawlForward(*item, *coll))
-		{
-			item->Animation.TargetState = LS_CRAWL_FORWARD;
-			return;
-		}
+        if (IsHeld(In::Forward) && TryCrawlForward(*item, *coll))
+            return;
 
 		if (IsHeld(In::Back) && CanCrawlBackward(*item, *coll))
 		{

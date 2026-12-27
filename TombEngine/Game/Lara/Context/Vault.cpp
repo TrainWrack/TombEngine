@@ -5,6 +5,7 @@
 #include "Game/collision/Attractor.h"
 #include "Game/collision/collide_item.h"
 #include "Game/collision/collide_room.h"
+#include "Game/collision/floordata.h"
 #include "Game/collision/Point.h"
 #include "Game/control/los.h"
 #include "Game/items.h"
@@ -18,6 +19,7 @@
 #include "Specific/configuration.h"
 #include "Specific/Input/Input.h"
 
+using namespace TEN::Animation;
 using namespace TEN::Collision::Attractor;
 using namespace TEN::Collision::Point;
 using namespace TEN::Input;
@@ -80,7 +82,8 @@ namespace TEN::Entities::Player
 				return std::nullopt;
 		}
 
-		int sign = setup.TestEdgeFront ? 1 : -1;
+        bool isTreadingWater = player.Control.WaterStatus == WaterStatus::TreadWater;
+        int sign = setup.TestEdgeFront ? 1 : -1;
 		float range2D = std::max<float>(OFFSET_RADIUS(coll.Setup.Radius), Vector2(item.Animation.Velocity.x, item.Animation.Velocity.z).Length());
 		const AttractorCollisionData* highestAttracColl = nullptr;
 
@@ -109,55 +112,36 @@ namespace TEN::Entities::Player
 				continue;
 			}
 
-			// Get point collision at edge.
-			auto pointCollCenter = GetPointCollision(
-				Vector3i(attracColl.Intersection.x, attracColl.Intersection.y - 1, attracColl.Intersection.z),
-                attracColl.RoomNumber,
-				attracColl.HeadingAngle, -coll.Setup.Radius, PROBE_POINT_OFFSET.y);
+            // Probe above the lip so a supporting bridge is treated as a floor.
+            auto back = GetPointCollision(attracColl.Intersection, attracColl.RoomNumber,
+                                          attracColl.HeadingAngle, -coll.Setup.Radius, PROBE_POINT_OFFSET.y);
+            if (back.IsWall() || back.GetCeilingHeight() - attracColl.Intersection.y > setup.LowerEdgeToCeilBound)
+                continue;
 
-			// TODO: Rotating platforms don't exist yet, so this is hypothetical.
-			// 2.5) Test if intersection is blocked by ceiling.
-			if (attracColl.Intersection.y <= pointCollCenter.GetCeilingHeight())
-				continue;
+            int surfaceHeight = isTreadingWater ? back.GetWaterSurfaceHeight() : back.GetFloorHeight();
+            if (surfaceHeight == NO_HEIGHT)
+                continue;
 
-			// Get point collision behind edge.
-			auto pointCollBack = GetPointCollision(
-                attracColl.Intersection, attracColl.RoomNumber,
-				attracColl.HeadingAngle, -coll.Setup.Radius, PROBE_POINT_OFFSET.y);
+            int relEdgeHeight = (attracColl.Intersection.y - surfaceHeight) * sign;
+            if (relEdgeHeight >= setup.LowerEdgeBound || relEdgeHeight < setup.UpperEdgeBound)
+                continue;
 
-			bool isTreadingWater = (player.Control.WaterStatus == WaterStatus::TreadWater);
+            float sourceHeight = setup.TestEdgeFront ? surfaceHeight : attracColl.Intersection.y;
+            if (abs(item.Pose.Position.y - sourceHeight) > REL_SURFACE_HEIGHT_THRESHOLD)
+                continue;
 
-			// 2.6) Test if relative edge height is within edge intersection bounds. NOTE: Special case for water tread.
-			int relEdgeHeight = (attracColl.Intersection.y - (isTreadingWater ? pointCollBack.GetWaterSurfaceHeight() : pointCollBack.GetFloorHeight())) * sign;
-			if (relEdgeHeight >= setup.LowerEdgeBound ||
-				relEdgeHeight < setup.UpperEdgeBound)
-			{
-				continue;
-			}
+            // For a descent the back probe is the landing, not the player's support.
+            if (setup.TestEdgeFront && GetPointCollision(item).GetFloorBridgeItemNumber() != back.GetFloorBridgeItemNumber())
+                continue;
 
-			// 2.7) Test if player vertical position is within surface threshold. NOTE: Special case for water tread.
-			int surfaceHeight = isTreadingWater ? pointCollBack.GetWaterSurfaceHeight() : (setup.TestEdgeFront ? pointCollBack.GetFloorHeight() : attracColl.Intersection.y);
-			int relPlayerSurfaceHeight = abs(item.Pose.Position.y - surfaceHeight);
-			if (relPlayerSurfaceHeight > REL_SURFACE_HEIGHT_THRESHOLD)
-				continue;
-
-			// 2.8) Test if ceiling behind is adequately higher than edge.
-			int edgeToCeilHeight = pointCollBack.GetCeilingHeight() - attracColl.Intersection.y;
-			if (edgeToCeilHeight > setup.LowerEdgeToCeilBound)
-				continue;
-
-			// 2.9) Test if bridge blocks path.
-			if (GetPointCollision(item).GetFloorBridgeItemNumber() != pointCollBack.GetFloorBridgeItemNumber())
-				continue;
-
-            // 2.10) Check the destination footprint.
+            // Check the destination footprint.
             if (setup.TestDestSpace && !TestLedgeDestination(attracColl, coll.Setup.Radius, setup.DestFloorToCeilHeightMin,
                                                               setup.DestFloorToCeilHeightMax, setup.TestEdgeFront, setup.TestDestSteepFloor))
             {
                 continue;
             }
 
-            // 2.11) Track highest or return lowest attractor collision.
+            // Track the highest stacked edge or return the first valid edge.
 			if (setup.FindHighest)
 			{
 				if (highestAttracColl == nullptr)
@@ -465,7 +449,7 @@ namespace TEN::Entities::Player
 
 			// Get point collision behind wall edge.
 			auto pointCollBack = GetPointCollision(
-				attracColl.Intersection, attracColl.Attractor->GetRoomNumber(),
+                attracColl.Intersection, attracColl.RoomNumber,
 				attracColl.HeadingAngle, -coll.Setup.Radius);
 
 			// TODO: Test bridge consistency below player and below edge?
@@ -514,16 +498,8 @@ namespace TEN::Entities::Player
 			CLICK(1),
 			MAX_HEIGHT							  // Ceiling height max.
 		};
-		constexpr auto SWAMP_DEPTH_MAX = -CLICK(3);
-		constexpr auto VERTICAL_OFFSET = CLICK(4);
+        constexpr auto VERTICAL_OFFSET = CLICK(4);
 
-		const auto& player = GetLaraInfo(item);
-
-		// 1) Test swamp depth.
-		if (TestEnvironment(ENV_FLAG_SWAMP, item.RoomNumber) && player.Context.WaterSurfaceDist < SWAMP_DEPTH_MAX)
-			return std::nullopt;
-
-		// 2) Get climbable wall mount climb context.
 		auto attracColl = GetClimbableWallMountAttractorCollision(item, coll, SETUP, attracColls);
 		if (attracColl.has_value())
 		{
@@ -542,86 +518,79 @@ namespace TEN::Entities::Player
 		return std::nullopt;
 	}
 
-	std::optional<ClimbContextData> GetStandVaultClimbContext(const ItemInfo& item, const CollisionInfo& coll)
-	{
-		constexpr auto ATTRAC_DETECT_RADIUS = BLOCK(2);
+    // AnimateItem advances the frame before it attempts the requested state change.
+    static bool CanDispatchVault(const ItemInfo& item, const std::optional<ClimbContextData>& context)
+    {
+        return context && GetStateDispatch(item, context->TargetStateID, item.Animation.FrameNumber + 1);
+    }
 
-		const auto& player = GetLaraInfo(item);
+    std::optional<ClimbContextData> GetStandVaultClimbContext(const ItemInfo& item, const CollisionInfo& coll)
+    {
+        constexpr auto ATTRAC_DETECT_RADIUS = BLOCK(2);
+        constexpr auto SWAMP_DEPTH_MAX = -CLICK(3);
 
-		// Check hand status.
-		if (player.Control.HandStatus != HandStatus::Free)
-			return std::nullopt;
+        const auto& player = GetLaraInfo(item);
+        bool hasTorch = player.Control.Weapon.GunType == LaraWeaponType::Torch;
+        if (player.Control.HandStatus != HandStatus::Free && !hasTorch)
+            return std::nullopt;
 
-		// Get attractor collisions.
-		auto attracColls = GetAttractorCollisions(item.Pose.Position.ToVector3(), ATTRAC_DETECT_RADIUS, item.RoomNumber, item.Pose.Orientation.y);
+        bool inSwamp = TestEnvironment(ENV_FLAG_SWAMP, item.RoomNumber);
+        if (inSwamp && player.Context.WaterSurfaceDist < SWAMP_DEPTH_MAX)
+            return std::nullopt;
 
-		auto context = std::optional<ClimbContextData>();
+        auto contacts = GetAttractorCollisions(item.Pose.Position.ToVector3(), ATTRAC_DETECT_RADIUS, item.RoomNumber, item.Pose.Orientation.y);
+        auto context = std::optional<ClimbContextData>{};
 
-		// 1) Vault 1 step up to crouch.
-		context = GetStandVault1StepUpToCrouchClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        // Prefer the lower opening on stacked edges. A torch only permits standing landings.
+        if (!hasTorch)
+        {
+            context = GetStandVault1StepUpToCrouchClimbContext(item, coll, contacts);
+            if (CanDispatchVault(item, context))
+                return context;
+        }
 
-		// 2) Vault 2 steps up to crouch.
-		context = GetStandVault2StepsUpClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        context = GetStandVault2StepsUpClimbContext(item, coll, contacts);
+        if (CanDispatchVault(item, context))
+            return context;
 
-		// 3) Vault 2 steps up.
-		context = GetStandVault2StepsUpToCrouchClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        if (!hasTorch && g_GameFlow->GetSettings()->Animations.CrawlExtended)
+        {
+            context = GetStandVault2StepsUpToCrouchClimbContext(item, coll, contacts);
+            if (CanDispatchVault(item, context))
+                return context;
 
-		// 4) Vault 3 steps up to crouch.
-		context = GetStandVault3StepsUpToCrouchClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+            context = GetStandVault3StepsUpToCrouchClimbContext(item, coll, contacts);
+            if (CanDispatchVault(item, context))
+                return context;
+        }
 
-		// 5) Vault 3 steps up.
-		context = GetStandVault3StepsUpClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        context = GetStandVault3StepsUpClimbContext(item, coll, contacts);
+        if (CanDispatchVault(item, context))
+            return context;
 
-		// 6) Mount climbable wall.
-		context = GetClimbableWallMountClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        if (hasTorch)
+            return std::nullopt;
 
-		// 7) Auto jump.
-		context = GetAutoJumpClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        context = GetClimbableWallMountClimbContext(item, coll, contacts);
+        if (CanDispatchVault(item, context))
+            return context;
 
-		return std::nullopt;
-	}
+        if (!inSwamp)
+        {
+            context = GetAutoJumpClimbContext(item, coll, contacts);
+            if (CanDispatchVault(item, context))
+                return context;
+        }
+
+        return std::nullopt;
+    }
 
 	static std::optional<ClimbContextData> GetCrawlVault1StepDownClimbContext(const ItemInfo& item, const CollisionInfo& coll,
 																			  const std::vector<AttractorCollisionData>& attracColls)
 	{
 		constexpr auto SETUP = EdgeVaultClimbSetupData
 		{
-			STEPUP_HEIGHT, CRAWL_STEPUP_HEIGHT, // Edge height bounds.
+            STEPUP_HEIGHT, CLICK(1), // Edge height bounds.
 			-(int)CLICK(0.6f),					// Edge-to-ceil height lower bound.
 			LARA_HEIGHT_CRAWL, -MAX_HEIGHT,		// Destination floor-to-ceil range.
 			false,								// Find highest.
@@ -655,7 +624,7 @@ namespace TEN::Entities::Player
 	{
 		constexpr auto SETUP = EdgeVaultClimbSetupData
 		{
-			STEPUP_HEIGHT, -CRAWL_STEPUP_HEIGHT, // Edge height bounds.
+            STEPUP_HEIGHT, CLICK(1), // Edge height bounds.
 			-(int)CLICK(1.25f),					 // Edge-to-ceil height lower bound.
 			LARA_HEIGHT, -MAX_HEIGHT,			 // Destination floor-to-ceil range.
 			false,								 // Find highest.
@@ -707,7 +676,6 @@ namespace TEN::Entities::Player
 		// Get crawling vault climb context.
 		auto attracColl = GetEdgeVaultClimbAttractorCollision(item, coll, SETUP, attracColls);
 		if (attracColl.has_value())
-
 		{
 			auto context = ClimbContextData{};
 			context.Attractor = attracColl->Attractor;
@@ -755,91 +723,66 @@ namespace TEN::Entities::Player
 			return context;
 		}
 
-		auto pointCollCenter = GetPointCollision(item);
-		auto pointCollFront = GetPointCollision(item, item.Pose.Orientation.y, BLOCK(0.25f), -coll.Setup.Height);
-		int relFloorHeight = pointCollFront.GetFloorHeight() - item.Pose.Position.y;
+        // A steep drop may have no edge attractor. Check the opening and landing before jumping.
+        auto front = GetPointCollision(item, item.Pose.Orientation.y, CLICK(1.2f), -coll.Setup.Height);
+        if (front.IsWall() || !front.IsSteepFloor() ||
+            front.GetFloorHeight() - item.Pose.Position.y < SETUP.UpperEdgeBound ||
+            front.GetCeilingHeight() - item.Pose.Position.y > SETUP.LowerEdgeToCeilBound ||
+            front.GetFloorHeight() - front.GetCeilingHeight() <= SETUP.DestFloorToCeilHeightMin)
+        {
+            return std::nullopt;
+        }
 
-		// TODO
-		// 2) Get steep floor crawl vault climb context (special case).
-		if (pointCollFront.IsSteepFloor() &&
-			true
-			/*relFloorHeight <= SETUP.LowerEdgeBound &&							// Within lower floor bound.
-			relFloorHeight >= SETUP.UpperEdgeBound &&							// Within upper floor bound.
+        auto destination = GetPointCollision(item, item.Pose.Orientation.y, CLICK(1.5f), -coll.Setup.Height);
+        if (destination.IsWall() || destination.GetFloorHeight() - destination.GetCeilingHeight() <= SETUP.DestFloorToCeilHeightMin)
+            return std::nullopt;
 
-			abs(pointCollFront.GetCeilingHeight() - pointCollFront.GetFloorHeight()) > testSetup.ClampMin &&		// Crossing clamp limit.
-			abs(pointCollCenter.GetCeilingHeight() - probeB.GetFloorHeight()) > testSetup.ClampMin &&		// Destination clamp limit.
-			abs(probeMiddle.GetCeilingHeight() - pointCollFront.GetFloorHeight()) >= testSetup.GapMin &&	// Gap is optically permissive (going up).
-			abs(probeA.GetCeilingHeight() - probeMiddle.GetFloorHeight()) >= testSetup.GapMin &&	// Gap is optically permissive (going down).
-			abs(probeA.GetFloorHeight() - probeB.GetFloorHeight()) <= testSetup.FloorBound &&		// Crossing/destination floor height difference suggests continuous crawl surface.
-			(probeA.GetCeilingHeight() - y) < -testSetup.GapMin*/)									// Ceiling height is permissive.
-		{
-			auto context = ClimbContextData{};
-			context.Attractor = nullptr;
-			context.PathDistance = 0.0f;
-			context.RelPosOffset = Vector3::Zero;
-			context.RelOrientOffset = EulerAngles::Identity;
-			context.TargetStateID = LS_CRAWL_EXIT_JUMP;
-			context.AlignType = ClimbContextAlignType::None;
-			context.IsJump = false;
+        auto context = ClimbContextData{};
+        context.TargetStateID = IsHeld(In::Walk) ? LS_CRAWL_EXIT_FLIP : LS_CRAWL_EXIT_JUMP;
+        return context;
+    }
 
-			return context;
-		}
+    static bool CanDispatchCrawlStep(const ItemInfo& item, const std::optional<ClimbContextData>& context)
+    {
+        if (!CanDispatchVault(item, context))
+            return false;
 
-		return std::nullopt;
-	}
+        // Check the end of the crawl step as well as the footprint at the lip.
+        auto landing = GetPointCollision(item, item.Pose.Orientation.y, CLICK(2), -LARA_HEIGHT_CRAWL);
+        return !landing.IsWall() && !landing.IsSteepFloor() &&
+            landing.GetFloorHeight() - landing.GetCeilingHeight() > LARA_HEIGHT_CRAWL &&
+            (!landing.GetSector().Flags.Death || landing.GetFloorBridgeItemNumber() != NO_VALUE);
+    }
 
-	std::optional<ClimbContextData> GetCrawlVaultClimbContext(const ItemInfo& item, const CollisionInfo& coll)
-	{
-		constexpr auto ATTRAC_DETECT_RADIUS = BLOCK(0.5f);
+    std::optional<ClimbContextData> GetCrawlVaultClimbContext(const ItemInfo& item, const CollisionInfo& coll)
+    {
+        constexpr auto ATTRAC_DETECT_RADIUS = BLOCK(0.5f);
 
-		const auto& player = GetLaraInfo(item);
+        if (!g_GameFlow->GetSettings()->Animations.CrawlExtended)
+            return std::nullopt;
 
-		// Extended crawl moveset disabled; return nullopt.
-		if (!g_GameFlow->GetSettings()->Animations.CrawlExtended)
-			return std::nullopt;
+        auto contacts = GetAttractorCollisions(item.Pose.Position.ToVector3(), ATTRAC_DETECT_RADIUS, item.RoomNumber, item.Pose.Orientation.y);
+        auto context = GetCrawlVault1StepDownToStandClimbContext(item, coll, contacts);
+        if (CanDispatchVault(item, context))
+            return context;
 
-		// Get attractor collisions.
-		auto attracColls = GetAttractorCollisions(item.Pose.Position.ToVector3(), ATTRAC_DETECT_RADIUS, item.RoomNumber, item.Pose.Orientation.y);
+        context = GetCrawlVault1StepDownClimbContext(item, coll, contacts);
+        if (CanDispatchCrawlStep(item, context))
+            return context;
 
-		auto context = std::optional<ClimbContextData>();
+        context = GetCrawlVault1StepUpClimbContext(item, coll, contacts);
+        if (CanDispatchCrawlStep(item, context))
+            return context;
 
-		// 1) Vault down 1 step to stand.
-		context = GetCrawlVault1StepDownToStandClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        if (IsHeld(In::Jump))
+        {
+            context = GetCrawlVaultJumpClimbContext(item, coll, contacts);
+            if (CanDispatchVault(item, context))
+                return context;
+        }
 
-		// 2) Vault down 1 step.
-		context = GetCrawlVault1StepDownClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
-
-		// 3) Vault up 1 step.
-		context = GetCrawlVault1StepUpClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
-
-		// 4) Jump off.
-		if (IsHeld(In::Jump))
-		{
-			context = GetCrawlVaultJumpClimbContext(item, coll, attracColls);
-			if (context.has_value())
-			{
-				if (TestStateDispatch(item, context->TargetStateID))
-					return context;
-			}
-		}
-
-		return std::nullopt;
-	}
+        return std::nullopt;
+    }
 
 	static std::optional<ClimbContextData> GetTreadWaterVault1StepDownToStandClimbContext(const ItemInfo& item, const CollisionInfo& coll,
 																						  const std::vector<AttractorCollisionData>& attracColls)
@@ -1039,7 +982,7 @@ namespace TEN::Entities::Player
 	{
 		constexpr auto SETUP = EdgeVaultClimbSetupData
 		{
-			-CLICK(1), -STEPUP_HEIGHT,		// Edge height bounds.
+            -(int)CLICK(0.5f), -STEPUP_HEIGHT, // Edge height bounds.
 			-(int)CLICK(0.6f),				// Edge-to-ceil height lower bound.
 			LARA_HEIGHT_CRAWL, -MAX_HEIGHT, // Destination floor-to-ceil range.
 			false,							// Find highest.
@@ -1118,59 +1061,38 @@ namespace TEN::Entities::Player
 
 		// 1) Vault 1 step down to stand.
 		context = GetTreadWaterVault1StepDownToStandClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        if (CanDispatchVault(item, context))
+            return context;
 
 		// 2) Vault 1 step down to crouch.
 		context = GetTreadWaterVault1StepDownToCrouchClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        if (CanDispatchVault(item, context))
+            return context;
 
 		// 3) Vault 0 steps to stand.
 		context = GetTreadWaterVault0StepsToStandClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        if (CanDispatchVault(item, context))
+            return context;
 
 		// 4) Vault 0 steps to crouch.
 		context = GetTreadWaterVault0StepsToCrouchClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        if (CanDispatchVault(item, context))
+            return context;
 
 		// 5) Vault up 1 step up to stand.
 		context = GetTreadWaterVault1StepUpToStandClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        if (CanDispatchVault(item, context))
+            return context;
 
 		// 6) Vault up 1 step up to crouch.
 		context = GetTreadWaterVault1StepUpToCrouchClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        if (CanDispatchVault(item, context))
+            return context;
 
 		// 7) Mount climbable wall.
 		context = GetTreadWaterClimbableWallMountClimbContext(item, coll, attracColls);
-		if (context.has_value())
-		{
-			if (TestStateDispatch(item, context->TargetStateID))
-				return context;
-		}
+        if (CanDispatchVault(item, context))
+            return context;
 
 		// No valid edge attractor collision; return nullopt.
 		return std::nullopt;

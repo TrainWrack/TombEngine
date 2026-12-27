@@ -990,6 +990,14 @@ void UpdatePlayerClimbParent(ItemInfo& item)
     case LS_SHIMMY_45_OUTER_RIGHT:
     case LS_SHIMMY_45_INNER_LEFT:
     case LS_SHIMMY_45_INNER_RIGHT:
+    case LS_VAULT:
+    case LS_VAULT_2_STEPS:
+    case LS_VAULT_3_STEPS:
+    case LS_VAULT_1_STEP_CROUCH:
+    case LS_VAULT_2_STEPS_CROUCH:
+    case LS_VAULT_3_STEPS_CROUCH:
+    case LS_CRAWL_STEP_UP:
+    case LS_CRAWL_STEP_DOWN:
     case LS_ONWATER_EXIT:
     case LS_TREAD_WATER_VAULT_1_STEP_DOWN_TO_STAND:
     case LS_TREAD_WATER_VAULT_0_STEPS_TO_STAND:

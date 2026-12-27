@@ -465,29 +465,30 @@ namespace TEN::Animation
 		return GetFrame(objectID, animNumber, INT_MAX);
 	}
 
-	const StateDispatchData* GetStateDispatch(const ItemInfo& item, int targetStateID)
-	{
-		targetStateID = (targetStateID == NO_VALUE) ? item.Animation.TargetState : targetStateID;
+    const StateDispatchData* GetStateDispatch(const ItemInfo& item, int targetStateID)
+    {
+        return GetStateDispatch(item, targetStateID, item.Animation.FrameNumber);
+    }
 
-		// Prevent dispatch to same state ID.
-		if (item.Animation.ActiveState == targetStateID)
-			return nullptr;
+    const StateDispatchData* GetStateDispatch(const ItemInfo& item, int targetStateID, int frameNumber)
+    {
+        if (targetStateID == NO_VALUE)
+            targetStateID = item.Animation.TargetState;
 
-		// Run through state dispatches.
-		const auto& anim = GetAnimData(item);
-		for (const auto& dispatch : anim.Dispatches)
-		{
-			// Check for state ID mismatch.
-			if (dispatch.StateID != targetStateID)
-				continue;
+        if (item.Animation.ActiveState == targetStateID)
+            return nullptr;
 
-			// Check if current frame is within dispatch range.
-			if (TestAnimFrameRange(item, dispatch.FrameNumberLow, dispatch.FrameNumberHigh))
-				return &dispatch;
-		}
+        for (const auto& dispatch : GetAnimData(item).Dispatches)
+        {
+            if (dispatch.StateID == targetStateID &&
+                frameNumber >= dispatch.FrameNumberLow && frameNumber <= dispatch.FrameNumberHigh)
+            {
+                return &dispatch;
+            }
+        }
 
-		return nullptr;
-	}
+        return nullptr;
+    }
 
 	int GetNextAnimState(const ItemInfo& item)
 	{

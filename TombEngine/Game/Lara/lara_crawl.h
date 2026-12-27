@@ -28,6 +28,7 @@ void lara_col_crouch_turn_180(ItemInfo* item, CollisionInfo* coll);
 // CRAWL:
 // ------
 
+void lara_as_crawl_vault(ItemInfo* item, CollisionInfo* coll);
 void lara_as_crawl_idle(ItemInfo* item, CollisionInfo* coll);
 void lara_col_crawl_idle(ItemInfo* item, CollisionInfo* coll);
 void lara_as_crawl_forward(ItemInfo* item, CollisionInfo* coll);

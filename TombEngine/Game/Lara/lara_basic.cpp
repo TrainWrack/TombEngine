@@ -6,16 +6,17 @@
 #include "Game/collision/collide_room.h"
 #include "Game/Hud/Hud.h"
 #include "Game/items.h"
-#include "Game/Lara/PlayerContext.h"
+#include "Game/Lara/Context/Vault.h"
 #include "Game/Lara/lara.h"
 #include "Game/Lara/lara_collide.h"
 #include "Game/Lara/lara_helpers.h"
 #include "Game/Lara/lara_monkey.h"
 #include "Game/Lara/lara_slide.h"
 #include "Game/Lara/lara_tests.h"
+#include "Game/Lara/PlayerContext.h"
 #include "Game/pickup/pickup.h"
-#include "Scripting/Include/Flow/ScriptInterfaceFlowHandler.h"
 #include "Game/Setup.h"
+#include "Scripting/Include/Flow/ScriptInterfaceFlowHandler.h"
 #include "Sound/sound.h"
 #include "Specific/Input/Input.h"
 #include "Specific/level.h"
@@ -96,38 +97,36 @@ void lara_as_controlled_no_look_follow(ItemInfo* item, CollisionInfo* coll)
 	Camera.targetElevation = -ANGLE(25.0f);
 }
 
-// State:	  LS_VAULT (164)
-// Collision: lara_void_func()
+// State: LS_VAULT and its standing and crouching variants.
+// Collision: lara_void_func().
 void lara_as_vault(ItemInfo* item, CollisionInfo* coll)
 {
-	auto& player = GetLaraInfo(*item);
-
-	player.Control.Look.Mode = LookMode::None;
-	coll->Setup.EnableObjectPush = false;
-	coll->Setup.EnableSpasm = false;
-
-	EasePlayerElevation(item, player.Context.ProjectedFloorHeight - item->Pose.Position.y);
-	item->Pose.Orientation.Lerp(player.Context.TargetOrientation, 0.4f);
-
-	item->Animation.TargetState = LS_IDLE;
+    lara_as_controlled_no_look(item, coll);
+    HandlePlayerAttractorParent(*item);
+    item->Animation.TargetState = LS_IDLE;
 }
 
-// State:	  LS_AUTO_JUMP (62)
-// Collision: lara_as_jump_prepare()
+// State: LS_AUTO_JUMP (62).
+// Collision: lara_col_jump_prepare().
 void lara_as_auto_jump(ItemInfo* item, CollisionInfo* coll)
 {
-	auto& player = GetLaraInfo(*item);
-
-	player.Control.Look.Mode = LookMode::None;
-	coll->Setup.EnableObjectPush = false;
-	coll->Setup.EnableSpasm = false;
-
-	item->Pose.Orientation.Lerp(player.Context.TargetOrientation, 0.4f);
+    lara_as_controlled_no_look(item, coll);
 }
 
 // ---------------
 // BASIC MOVEMENT:
 // ---------------
+
+static bool TryStandVault(ItemInfo& item, const CollisionInfo& coll)
+{
+    auto context = GetStandVaultClimbContext(item, coll);
+    if (!context)
+        return false;
+
+    item.Animation.TargetState = context->TargetStateID;
+    SetPlayerClimb(item, *context);
+    return true;
+}
 
 // State:	  LS_WALK_FORWARD (0)
 // Collision: lara_col_walk_forward()
@@ -161,16 +160,8 @@ void lara_as_walk_forward(ItemInfo* item, CollisionInfo* coll)
 
 	if (IsHeld(In::Forward))
 	{
-		if (IsHeld(In::Action))
-		{
-			auto vaultContext = TestLaraVault(item, coll);
-			if (vaultContext.has_value())
-			{
-				item->Animation.TargetState = vaultContext->TargetState;
-				SetLaraVault(item, coll, *vaultContext);
-				return;
-			}
-		}
+        if (IsHeld(In::Action) && TryStandVault(*item, *coll))
+            return;
 
 		if (isWading)
 		{
@@ -299,16 +290,8 @@ void lara_as_run_forward(ItemInfo* item, CollisionInfo* coll)
 
 	if (IsHeld(In::Forward))
 	{
-		if (IsHeld(In::Action))
-		{
-			auto vaultContext = TestLaraVault(item, coll);
-			if (vaultContext.has_value())
-			{
-				item->Animation.TargetState = vaultContext->TargetState;
-				SetLaraVault(item, coll, *vaultContext);
-				return;
-			}
-		}
+        if (IsHeld(In::Action) && TryStandVault(*item, *coll))
+            return;
 
 		if (isWading)
 		{
@@ -495,16 +478,8 @@ void lara_as_idle(ItemInfo* item, CollisionInfo* coll)
 
 	if (IsHeld(In::Forward))
 	{
-		if (IsHeld(In::Action))
-		{
-			auto vaultContext = TestLaraVault(item, coll);
-			if (vaultContext.has_value())
-			{
-				item->Animation.TargetState = vaultContext->TargetState;
-				SetLaraVault(item, coll, *vaultContext);
-				return;
-			}
-		}
+        if (IsHeld(In::Action) && TryStandVault(*item, *coll))
+            return;
 
 		if (CanWadeForward(*item, *coll))
 		{
@@ -829,16 +804,8 @@ void lara_as_turn_slow(ItemInfo* item, CollisionInfo* coll)
 
 	if (IsHeld(In::Forward))
 	{
-		if (IsHeld(In::Action))
-		{
-			auto vaultContext = TestLaraVault(item, coll);
-			if (vaultContext.has_value())
-			{
-				item->Animation.TargetState = vaultContext->TargetState;
-				SetLaraVault(item, coll, *vaultContext);
-				return;
-			}
-		}
+        if (IsHeld(In::Action) && TryStandVault(*item, *coll))
+            return;
 
 		if (CanWadeForward(*item, *coll))
 		{
@@ -1168,16 +1135,8 @@ void lara_as_turn_fast(ItemInfo* item, CollisionInfo* coll)
 
 	if (IsHeld(In::Forward))
 	{
-		if (IsHeld(In::Action))
-		{
-			auto vaultContext = TestLaraVault(item, coll);
-			if (vaultContext.has_value())
-			{
-				item->Animation.TargetState = vaultContext->TargetState;
-				SetLaraVault(item, coll, *vaultContext);
-				return;
-			}
-		}
+        if (IsHeld(In::Action) && TryStandVault(*item, *coll))
+            return;
 
 		if (CanWadeForward(*item, *coll))
 		{
@@ -1620,16 +1579,8 @@ void lara_as_wade_forward(ItemInfo* item, CollisionInfo* coll)
 
 	if (IsHeld(In::Forward))
 	{
-		if (IsHeld(In::Action))
-		{
-			auto vaultContext = TestLaraVault(item, coll);
-			if (vaultContext.has_value())
-			{
-				item->Animation.TargetState = vaultContext->TargetState;
-				SetLaraVault(item, coll, *vaultContext);
-				return;
-			}
-		}
+        if (IsHeld(In::Action) && TryStandVault(*item, *coll))
+            return;
 
 		if (player.Control.WaterStatus == WaterStatus::Dry)
 		{
@@ -1741,16 +1692,8 @@ void lara_as_sprint(ItemInfo* item, CollisionInfo* coll)
 
 	if (IsHeld(In::Forward))
 	{
-		if (IsHeld(In::Action) && CanVaultFromSprint(*item, *coll))
-		{
-			auto vaultContext = TestLaraVault(item, coll);
-			if (vaultContext.has_value())
-			{
-				item->Animation.TargetState = vaultContext->TargetState;
-				SetLaraVault(item, coll, *vaultContext);
-				return;
-			}
-		}
+        if (IsHeld(In::Action) && CanVaultFromSprint(*item, *coll) && TryStandVault(*item, *coll))
+            return;
 
 		if (isWading)
 		{
