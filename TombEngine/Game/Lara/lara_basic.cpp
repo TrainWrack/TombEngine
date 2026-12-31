@@ -68,8 +68,7 @@ void lara_as_controlled(ItemInfo* item, CollisionInfo* coll)
 
 	if (item->Animation.FrameNumber == (GetAnimData(*item).EndFrameNumber - 1))
 	{
-        if (item->Animation.AnimNumber != LA_MONKEY_TO_WALL_CLIMB_OVERHEAD_START)
-            player.Control.HandStatus = HandStatus::Free;
+        player.Control.HandStatus = HandStatus::Free;
 
 		if (UseForcedFixedCamera)
 			UseForcedFixedCamera = false;

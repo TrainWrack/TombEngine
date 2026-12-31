@@ -854,14 +854,6 @@ bool SlopeMonkeyExtra(ItemInfo* item, CollisionInfo* coll)
     if (probe.GetFloorHeight() > y - CLICK(1) && probe.GetCeilingHeight() < y - CLICK(1))
         return false;
 
-    if (item->Animation.TargetState != LS_WALL_CLIMB_IDLE)
-    {
-        // Animation 487 moves 249 units across the edge. Land one radius inside the ladder sector.
-        constexpr auto LADDER_ALIGNMENT = 147;
-        AlignToEdge(item, LADDER_ALIGNMENT);
-        GetLaraInfo(item)->Control.TurnRate = 0;
-        item->Animation.TargetState = LS_WALL_CLIMB_IDLE;
-    }
-
+    item->Animation.TargetState = LS_WALL_CLIMB_IDLE;
     return true;
 }
