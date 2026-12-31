@@ -386,7 +386,7 @@ namespace TEN::Entities::TR4
 
 		auto* item = &g_Level.Items[itemNumber];
 
-		if (item->ObjectNumber != ID_AHMET)
+		if (item->GetBehaviour() != ID_AHMET)
 			return false;
 
 		if (item->Animation.ActiveState != AHMET_STATE_DEATH || !TestLastFrame(*item))
@@ -404,7 +404,7 @@ namespace TEN::Entities::TR4
 			ItemNewRoom(itemNumber, roomNumber);
 
 		SetAnimation(item, AHMET_ANIM_IDLE);
-		item->HitPoints = Objects[item->ObjectNumber].HitPoints;
+		item->HitPoints = item->GetStartingHP();
 		AddActiveItem(itemNumber);
 
 		item->Status = ITEM_ACTIVE;

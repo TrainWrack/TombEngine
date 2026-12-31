@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Game/Animation/Animation.h"
+#include "Game/BehaviourRoles.h"
 #include "Game/itemdata/itemdata.h"
 #include "Game/Parenting/ParentingInfo.h"
 #include "Math/Math.h"
@@ -153,11 +154,24 @@ struct MoveableEffectData
 	int		   Count				= NO_VALUE;
 };
 
+enum class DamageMode;
+enum class HitEffect;
+
 struct ItemInfo
 {
 	std::string	   Name         = {};
 	int            Index        = 0;			// ID
 	GAME_OBJECT_ID ObjectNumber = ID_NO_OBJECT; // SlotID
+    GAME_OBJECT_ID BehaviourID = ID_NO_OBJECT;
+    BehaviourRoles Roles = {};
+    HitEffect ResolvedHitEffect = {};
+    DamageMode ResolvedDamageMode = {};
+
+    GAME_OBJECT_ID GetBehaviour() const { return BehaviourID == ID_NO_OBJECT ? ObjectNumber : BehaviourID; }
+    HitEffect GetHitEffect() const { return ResolvedHitEffect; }
+    DamageMode GetDamageMode() const { return ResolvedDamageMode; }
+    int GetStartingHP() const;
+    int GetRadius() const;
 
 	ItemStatus Status = ITEM_NOT_ACTIVE;
 	bool	   Active = false;
@@ -269,6 +283,7 @@ void RemoveActiveItem(short itemNumber, bool killed = true);
 void RemoveDrawnItem(short itemNumber);
 short CreateNewEffect(short roomNumber, GAME_OBJECT_ID objectID, const Pose& pose);
 void InitializeItem(short itemNumber);
+bool InitializeItemAs(short itemNumber, GAME_OBJECT_ID behaviour);
 void InitializeItemArray(int totalItems);
 void KillItem(short itemNumber);
 bool UpdateItemRoom(short itemNumber);

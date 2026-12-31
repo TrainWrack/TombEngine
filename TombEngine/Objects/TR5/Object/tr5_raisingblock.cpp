@@ -135,7 +135,7 @@ namespace TEN::Entities::Generic
 			{
 				item->ItemFlags[1] = 0;
 
-				if (item->ObjectNumber == ID_RAISING_BLOCK1)
+				if (item->GetBehaviour() == ID_RAISING_BLOCK1)
 				{
 					if (item->TriggerFlags == -1)
 					{

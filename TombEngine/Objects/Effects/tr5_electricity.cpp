@@ -186,7 +186,7 @@ void ElectricityWiresControl(short itemNumber)
 	{
 		const auto& object = Objects[itemPtr->ObjectNumber];
 
-		if (itemPtr->ObjectNumber != ID_LARA && !object.intelligent)
+		if (itemPtr->ObjectNumber != ID_LARA && !Objects[itemPtr->GetBehaviour()].intelligent)
 			continue;
 
 		bool isWaterNearby = false;

@@ -43,7 +43,11 @@ namespace TEN::Entities::TR4
 		EulerAngles orient;
 		int enemy = NO_VALUE;
 
-		short locustNumber = CreateLocust();
+		auto source = item->IsCreature() ? ID_LOCUSTS : item->Roles.LocustSlot;
+        if (source == ID_NO_OBJECT || !Objects[source].loaded || Objects[source].nmeshes < 4)
+            return;
+
+        short locustNumber = CreateLocust();
 
 		if (locustNumber == NO_VALUE)
 			return;
@@ -66,7 +70,8 @@ namespace TEN::Entities::TR4
 			enemy = GetCreatureInfo(item)->Enemy->Index;
 		}
 
-		locust->On = true;
+		locust->SourceSlot = source;
+        locust->On = true;
 		locust->Target = enemy;
 		locust->Pose.Position = target;
 		locust->Pose.Orientation.x = (GetRandomControl() & 0x3FF) + orient.x - ANGLE(2.8f);
@@ -86,7 +91,7 @@ namespace TEN::Entities::TR4
 
 		// We don't need to adjust position if locusts were placed 
 		// directly, and not via ID_LOCUST_EMITTER.
-		if (item->ObjectNumber == GAME_OBJECT_ID::ID_LOCUSTS)
+		if (item->GetBehaviour() == ID_LOCUSTS)
 			return;
 
 		if (item->Pose.Orientation.y > 0)

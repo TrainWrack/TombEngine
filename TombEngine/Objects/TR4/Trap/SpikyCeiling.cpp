@@ -57,7 +57,7 @@ namespace TEN::Entities::Traps
 	{
 		auto& item = g_Level.Items[itemNumber];
 
-		if (item.ObjectNumber != ID_SPIKY_CEILING)
+		if (item.GetBehaviour() != ID_SPIKY_CEILING)
 			return;
 
 		// Collide with objects.

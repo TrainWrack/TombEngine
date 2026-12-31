@@ -77,9 +77,10 @@ namespace TEN::Entities::Creatures::TR3
 	{
 		auto entityList = std::vector<int>{};
 
-		for (auto& currentEntity : g_Level.Items)
-		{
-			if (currentEntity.ObjectNumber == ID_LIZARD &&
+        for (int i = 0; i < g_Level.NumItems; i++)
+        {
+            const auto& currentEntity = g_Level.Items[i];
+            if (currentEntity.Index != item.Index && currentEntity.ObjectNumber == item.Roles.LizardSlot &&
 				currentEntity.RoomNumber == item.RoomNumber &&
 				currentEntity.HitPoints > 0 &&
 				currentEntity.Status == ITEM_INVISIBLE &&
@@ -122,10 +123,11 @@ namespace TEN::Entities::Creatures::TR3
 
 	static bool IsLizardActiveNearby(const ItemInfo& item, bool isInitializing = false)
 	{
-		for (auto& currentEntity : g_Level.Items)
-		{
+        for (int i = 0; i < g_Level.NumItems; i++)
+        {
+            const auto& currentEntity = g_Level.Items[i];
 			// Check if the entity is a lizard.
-			if (currentEntity.ObjectNumber != ID_LIZARD)
+            if (currentEntity.Index == item.Index || currentEntity.ObjectNumber != item.Roles.LizardSlot)
 				continue;
 
 			// Check if the entity is in the same room as Puna.
@@ -203,7 +205,10 @@ namespace TEN::Entities::Creatures::TR3
 		if (!item.TestFlagField((int)BossItemFlags::ItemNumber, NO_VALUE))
 		{
 			auto itemNumber = item.GetFlagField((int)BossItemFlags::ItemNumber);
-			auto& currentItem = g_Level.Items[itemNumber];
+            if (itemNumber < 0 || itemNumber >= g_Level.NumItems || g_Level.Items[itemNumber].ObjectNumber != item.Roles.LizardSlot)
+                return;
+
+            auto& currentItem = g_Level.Items[itemNumber];
 
 			for (int i = 0; i < 20; i++)
 				SpawnSummonSmoke(currentItem.Pose.Position.ToVector3());
@@ -399,9 +404,9 @@ namespace TEN::Entities::Creatures::TR3
 				item.Pose.Orientation.InterpolateConstant(targetOrient, ANGLE(3.0f));
 
 				// Check if target is dead.
-				auto& summonItem = g_Level.Items[item.GetFlagField((int)BossItemFlags::ItemNumber)];
-
-				if (summonItem.HitPoints <= 0)
+                int index = item.GetFlagField((int)BossItemFlags::ItemNumber);
+                if (index < 0 || index >= g_Level.NumItems || g_Level.Items[index].ObjectNumber != item.Roles.LizardSlot ||
+                    g_Level.Items[index].HitPoints <= 0 || g_Level.Items[index].Flags & IFLAG_KILLED)
 				{
 					// Reset the attack type, attack count, itemNumber, and restart the sequence.
 					item.SetFlagField((int)BossItemFlags::AttackType, (int)PunaAttackType::DeathLightning);

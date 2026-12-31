@@ -211,7 +211,7 @@ void KillActiveBaddys(ItemInfo* item)
 	{
 		auto* targetItem = &g_Level.Items[itemNumber];
 
-		if (Objects[targetItem->ObjectNumber].intelligent)
+		if (Objects[targetItem->GetBehaviour()].intelligent)
 		{
 			RemoveActiveItem(itemNumber);
 			DisableEntityAI(itemNumber);

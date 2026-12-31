@@ -61,7 +61,7 @@ namespace TEN::Entities::Switches
 
 		if (!TriggerActive(switchItem) && !(switchItem->Flags & IFLAG_INVISIBLE))
 		{
-			if (switchItem->ObjectNumber == ID_JUMP_SWITCH)
+			if (switchItem->GetBehaviour() == ID_JUMP_SWITCH)
 			{
 				switchItem->Animation.TargetState = SWITCH_OFF;
 				switchItem->Timer = 0;

@@ -562,7 +562,7 @@ static void RemoveRoomFlipItems(const RoomData& room)
 	for (int itemNumber : room.itemNumbers)
 	{
 		auto& item = g_Level.Items[itemNumber];
-		const auto& object = Objects[item.ObjectNumber];
+		const auto& object = Objects[item.GetBehaviour()];
 
 		if (item.Flags & ONESHOT &&
 			item.HitPoints != NOT_TARGETABLE &&

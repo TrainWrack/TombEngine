@@ -123,7 +123,7 @@ namespace TEN::Hud
 		if (player.Context.Vehicle != NO_VALUE)
 		{
 			const auto& vehicleItem = g_Level.Items[player.Context.Vehicle];
-			if (vehicleItem.ObjectNumber == ID_UPV)
+			if (vehicleItem.GetBehaviour() == ID_UPV)
 				_airBar.Life = round(StatusBar::LIFE_MAX * FPS);
 		}
 	}

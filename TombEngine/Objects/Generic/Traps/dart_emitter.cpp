@@ -26,7 +26,7 @@ namespace TEN::Entities::Traps
 
 		auto& delay = item.ItemFlags[0];
 
-		if (item.ObjectNumber == ID_HOMING_DART_EMITTER)
+		if (item.GetBehaviour() == ID_HOMING_DART_EMITTER)
 		{
 			if (delay == 0)
 				delay = DART_DEFAULT_HOMING_DELAY;

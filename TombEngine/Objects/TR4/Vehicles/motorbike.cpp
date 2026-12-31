@@ -189,12 +189,12 @@ namespace TEN::Entities::Vehicles
 		switch (mountType)
 		{
 		case VehicleMountType::LevelStart:
-			SetAnimationFromSlot(*laraItem, ID_MOTORBIKE_LARA_ANIMS, MOTORBIKE_ANIM_IDLE);
+			SetAnimationFromSlot(*laraItem, motorbikeItem->Roles.RiderAnimationSlot, MOTORBIKE_ANIM_IDLE);
 			break;
 
 		default:
 		case VehicleMountType::Right:
-			SetAnimationFromSlot(*laraItem, ID_MOTORBIKE_LARA_ANIMS, MOTORBIKE_ANIM_MOUNT);
+			SetAnimationFromSlot(*laraItem, motorbikeItem->Roles.RiderAnimationSlot, MOTORBIKE_ANIM_MOUNT);
 			break;
 		}
 
@@ -967,20 +967,20 @@ namespace TEN::Entities::Vehicles
 				switch (collide)
 				{
 				case 13:
-					SetAnimationFromSlot(*laraItem, ID_MOTORBIKE_LARA_ANIMS, MOTORBIKE_ANIM_BACK_HIT);
+					SetAnimationFromSlot(*laraItem, motorbikeItem->Roles.RiderAnimationSlot, MOTORBIKE_ANIM_BACK_HIT);
 					break;
 
 				case 14:
-					SetAnimationFromSlot(*laraItem, ID_MOTORBIKE_LARA_ANIMS, MOTORBIKE_ANIM_FRONT_HIT);
+					SetAnimationFromSlot(*laraItem, motorbikeItem->Roles.RiderAnimationSlot, MOTORBIKE_ANIM_FRONT_HIT);
 					break;
 
 				case 11:
-					SetAnimationFromSlot(*laraItem, ID_MOTORBIKE_LARA_ANIMS, MOTORBIKE_ANIM_RIGHT_HIT);
+					SetAnimationFromSlot(*laraItem, motorbikeItem->Roles.RiderAnimationSlot, MOTORBIKE_ANIM_RIGHT_HIT);
 					break;
 
 				case 12:
 				default:
-					SetAnimationFromSlot(*laraItem, ID_MOTORBIKE_LARA_ANIMS, MOTORBIKE_ANIM_LEFT_HIT);
+					SetAnimationFromSlot(*laraItem, motorbikeItem->Roles.RiderAnimationSlot, MOTORBIKE_ANIM_LEFT_HIT);
 					break;
 				}
 			}
@@ -988,9 +988,9 @@ namespace TEN::Entities::Vehicles
 		else
 		{
 			if (motorbike->Velocity >= 0)
-				SetAnimationFromSlot(*laraItem, ID_MOTORBIKE_LARA_ANIMS, MOTORBIKE_ANIM_START_JUMP);
+				SetAnimationFromSlot(*laraItem, motorbikeItem->Roles.RiderAnimationSlot, MOTORBIKE_ANIM_START_JUMP);
 			else
-				SetAnimationFromSlot(*laraItem, ID_MOTORBIKE_LARA_ANIMS, MOTORBIKE_ANIM_START_FALL);
+				SetAnimationFromSlot(*laraItem, motorbikeItem->Roles.RiderAnimationSlot, MOTORBIKE_ANIM_START_FALL);
 		}
 	}
 
@@ -1186,7 +1186,7 @@ namespace TEN::Entities::Vehicles
 		auto* motorbike = GetMotorbikeInfo(motorbikeItem);
 		auto* lara = GetLaraInfo(laraItem);
 
-		SetAnimationFromSlot(*laraItem, ID_MOTORBIKE_LARA_ANIMS, MOTORBIKE_ANIM_IDLE);
+		SetAnimationFromSlot(*laraItem, motorbikeItem->Roles.RiderAnimationSlot, MOTORBIKE_ANIM_IDLE);
 		laraItem->Animation.IsAirborne = false;
 		lara->Control.HandStatus = HandStatus::Busy;
 		lara->HitDirection = -1;

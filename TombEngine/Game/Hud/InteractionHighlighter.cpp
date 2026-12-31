@@ -62,7 +62,7 @@ namespace TEN::Hud
 		bool armsBusy = (lara.Control.IsMoving || lara.Control.HandStatus != HandStatus::Free);
 
 		// HACK: Arms are set to busy when Lara is crawling for some reason, so we override that.
-		if (Objects[item.ObjectNumber].isPickup && item.ObjectNumber != ID_BURNING_TORCH_ITEM &&
+		if (Objects[item.GetBehaviour()].isPickup && item.ObjectNumber != ID_BURNING_TORCH_ITEM &&
 			TestState(player.Animation.ActiveState, CRAWL_STATES))
 		{
 			armsBusy = false;
@@ -82,7 +82,7 @@ namespace TEN::Hud
 				break;
 
 			case InteractionMode::Custom:
-				switch (item.ObjectNumber)
+				switch (item.GetBehaviour())
 				{
 				case ID_ZIPLINE_HANDLE:
 					conditionsMet = (item.Status != ITEM_ACTIVE && item.StartPose.Position == item.Pose.Position);
@@ -176,7 +176,7 @@ namespace TEN::Hud
 			return;
 
 		// Only check bounding box intersection if not in custom mode.
-		if (!Objects[item.ObjectNumber].Hidden && !playerBoundingBox.Intersects(inflatedBoundingBox))
+		if (!Objects[item.GetBehaviour()].Hidden && !playerBoundingBox.Intersects(inflatedBoundingBox))
 			return;
 
 		auto position = itemBoundingBox.Center;
@@ -186,7 +186,7 @@ namespace TEN::Hud
 		bool checkFacing = false;
 
 		// Decide on interaction highlight parameters based on object type.
-		if (Objects[item.ObjectNumber].isPickup)
+		if (Objects[item.GetBehaviour()].isPickup)
 		{
 			interactionIcon = InteractionIcon::Pickup;
 			checkFacing = false;
@@ -205,7 +205,7 @@ namespace TEN::Hud
 		else if (item.Data.is<DOOR_DATA>())
 		{
 			checkFacing = true;
-			checkDirectionDir = (item.ObjectNumber >= ID_PUSHPULL_DOOR1 && item.ObjectNumber <= ID_KICK_DOOR4) ? 0 : 1;
+			checkDirectionDir = (item.GetBehaviour() >= ID_PUSHPULL_DOOR1 && item.GetBehaviour() <= ID_KICK_DOOR4) ? 0 : 1;
 		}
 		else
 		{
@@ -218,8 +218,8 @@ namespace TEN::Hud
 				position.y -= itemBoundingBox.Extents.y;
 
 			// HACK: Extend for other direction-agnostic objects if necessary.
-			checkFacing = item.ObjectNumber != ID_TIGHT_ROPE;
-			checkDirectionDir = (item.ObjectNumber >= ID_SEARCH_OBJECT1 && item.ObjectNumber <= ID_SEARCH_OBJECT4) ? -1 : 0;
+			checkFacing = item.GetBehaviour() != ID_TIGHT_ROPE;
+			checkDirectionDir = (item.GetBehaviour() >= ID_SEARCH_OBJECT1 && item.GetBehaviour() <= ID_SEARCH_OBJECT4) ? -1 : 0;
 		}
 
 		// Direction check to make sure objects are oriented towards each other (1) or in the same direction (-1).

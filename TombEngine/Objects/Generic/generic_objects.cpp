@@ -56,7 +56,7 @@ static void StartObject(ObjectInfo* object)
 	for (int objectID = ID_TRAPDOOR1; objectID <= ID_TRAPDOOR3; objectID++)
 	{
 		object = &Objects[objectID];
-		if (object->loaded)
+
 		{
 			object->Initialize = InitializeTrapDoor;
 			object->control = TrapDoorControl;
@@ -68,7 +68,7 @@ static void StartObject(ObjectInfo* object)
 	for (int objectID = ID_FLOOR_TRAPDOOR1; objectID <= ID_FLOOR_TRAPDOOR2; objectID++)
 	{
 		object = &Objects[objectID];
-		if (object->loaded)
+
 		{
 			object->Initialize = InitializeTrapDoor;
 			object->control = TrapDoorControl;
@@ -80,7 +80,7 @@ static void StartObject(ObjectInfo* object)
 	for (int objectID = ID_CEILING_TRAPDOOR1; objectID <= ID_CEILING_TRAPDOOR2; objectID++)
 	{
 		object = &Objects[objectID];
-		if (object->loaded)
+
 		{
 			object->Initialize = InitializeTrapDoor;
 			object->control = TrapDoorControl;
@@ -96,42 +96,42 @@ static void StartObject(ObjectInfo* object)
 		InitPushableObject(object, objectID);
 
 	object = &Objects[ID_BRIDGE_FLAT];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeBridge;
 		object->control = ControlBridge;
 	}
 
 	object = &Objects[ID_BRIDGE_TILT1];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeBridge;
 		object->control = ControlBridge;
 	}
 
 	object = &Objects[ID_BRIDGE_TILT2];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeBridge;
 		object->control = ControlBridge;
 	}
 
 	object = &Objects[ID_BRIDGE_TILT3];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeBridge;
 		object->control = ControlBridge;
 	}
 
 	object = &Objects[ID_BRIDGE_TILT4];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeBridge;
 		object->control = ControlBridge;
 	}
 
 	object = &Objects[ID_ZIPLINE_HANDLE];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeZipLine;
 		object->collision = CollideZipLine;
@@ -143,7 +143,7 @@ static void StartObject(ObjectInfo* object)
 void StartSwitches(ObjectInfo* object)
 {
 	object = &Objects[ID_COG_SWITCH];
-	if (object->loaded)
+
 	{
 		object->collision = CogSwitchCollision;
 		object->control = CogSwitchControl;
@@ -151,7 +151,7 @@ void StartSwitches(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_LEVER_SWITCH];
-	if (object->loaded)
+
 	{
 		object->collision = RailSwitchCollision;
 		object->control = SwitchControl;
@@ -159,7 +159,7 @@ void StartSwitches(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_JUMP_SWITCH];
-	if (object->loaded)
+
 	{
 		object->collision = JumpSwitchCollision;
 		object->control = SwitchControl;
@@ -169,7 +169,7 @@ void StartSwitches(ObjectInfo* object)
 	for (int objectID = ID_SWITCH_TYPE1; objectID <= ID_SWITCH_TYPE16; objectID++)
 	{
 		object = &Objects[objectID];
-		if (object->loaded)
+
 		{
 			object->collision = SwitchCollision;
 			object->control = SwitchControl;
@@ -178,7 +178,7 @@ void StartSwitches(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_AIRLOCK_SWITCH];
-	if (object->loaded)
+
 	{
 		object->collision = AirlockSwitchCollision;
 		object->control = SwitchControl;
@@ -186,7 +186,7 @@ void StartSwitches(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_CROWBAR_SWITCH];
-	if (object->loaded)
+
 	{
 		object->collision = CrowbarSwitchCollision;
 		object->control = SwitchControl;
@@ -194,7 +194,7 @@ void StartSwitches(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_MINECART_SWITCH];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeAnimating;
 		object->control = AnimatingControl;
@@ -206,7 +206,7 @@ void StartSwitches(ObjectInfo* object)
 	for (int objectID = ID_WALL_SWITCH1; objectID <= ID_WALL_SWITCH2; objectID++)
 	{
 		object = &Objects[objectID];
-		if (object->loaded)
+
 		{
 			object->control = SwitchControl;
 			object->collision = CollideUnderwaterWallSwitch;
@@ -216,7 +216,7 @@ void StartSwitches(ObjectInfo* object)
 	for (int objectID = ID_CEILING_SWITCH1; objectID <= ID_CEILING_SWITCH2; objectID++)
 	{
 		object = &Objects[objectID];
-		if (object->loaded)
+
 		{
 			object->control = SwitchControl;
 			object->collision = CollideUnderwaterCeilingSwitch;
@@ -224,7 +224,7 @@ void StartSwitches(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_PULLEY];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializePulleySwitch;
 		object->control = ControlPulleySwitch;
@@ -232,7 +232,7 @@ void StartSwitches(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_TURN_SWITCH];
-	if (object->loaded)
+
 	{
 		object->control = TurnSwitchControl;
 		object->collision = TurnSwitchCollision;
@@ -240,7 +240,7 @@ void StartSwitches(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_SEQUENCE_SWITCH1];
-	if (object->loaded)
+
 	{
 		object->collision = FullBlockSwitchCollision;
 		object->control = FullBlockSwitchControl;
@@ -248,7 +248,7 @@ void StartSwitches(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_SEQUENCE_SWITCH2];
-	if (object->loaded)
+
 	{
 		object->collision = FullBlockSwitchCollision;
 		object->control = FullBlockSwitchControl;
@@ -256,7 +256,7 @@ void StartSwitches(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_SEQUENCE_SWITCH3];
-	if (object->loaded)
+
 	{
 		object->collision = FullBlockSwitchCollision;
 		object->control = FullBlockSwitchControl;
@@ -266,7 +266,7 @@ void StartSwitches(ObjectInfo* object)
 	for (int objectID = ID_SHOOT_SWITCH1; objectID <= ID_SHOOT_SWITCH4; objectID++)
 	{
 		object = &Objects[objectID];
-		if (object->loaded)
+
 		{
 			object->Initialize = InitializeShootSwitch;
 			object->control = ControlAnimatingSlots;
@@ -289,7 +289,7 @@ void StartDoors(ObjectInfo* object)
 	for (int objectID = ID_DOOR_TYPE1; objectID <= ID_DOOR_TYPE30; objectID++)
 	{
 		object = &Objects[objectID];
-		if (object->loaded)
+
 		{
 			object->Initialize = InitializeDoor;
 			object->control = DoorControl;
@@ -299,7 +299,7 @@ void StartDoors(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_LIFT_DOORS1];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeDoor;
 		object->control = DoorControl;
@@ -307,7 +307,7 @@ void StartDoors(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_LIFT_DOORS2];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeDoor;
 		object->control = DoorControl;
@@ -315,7 +315,7 @@ void StartDoors(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_SEQUENCE_DOOR1];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeDoor;
 		object->collision = DoorCollision;
@@ -326,7 +326,7 @@ void StartDoors(ObjectInfo* object)
 	for (int i = ID_DOUBLE_DOORS1; i <= ID_DOUBLE_DOORS4; i++)
 	{
 		object = &Objects[i];
-		if (object->loaded)
+
 		{
 			object->Initialize = InitializeDoor;
 			object->collision = DoubleDoorCollision;
@@ -338,7 +338,7 @@ void StartDoors(ObjectInfo* object)
 	for (int i = ID_UNDERWATER_DOOR1; i <= ID_UNDERWATER_DOOR4; i++)
 	{
 		object = &Objects[i];
-		if (object->loaded)
+
 		{
 			object->Initialize = InitializeDoor;
 			object->collision = UnderwaterDoorCollision;
@@ -348,7 +348,7 @@ void StartDoors(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_BREAKABLE_WALL];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeDoor;
 		object->collision = BreakableWallCollision;
@@ -359,7 +359,7 @@ void StartDoors(ObjectInfo* object)
 	for (int objectID = ID_PUSHPULL_DOOR1; objectID <= ID_KICK_DOOR4; objectID++)
 	{
 		object = &Objects[objectID];
-		if (object->loaded)
+
 		{
 			object->Initialize = InitializeDoor;
 			object->collision = PushPullKickDoorCollision;
@@ -369,7 +369,7 @@ void StartDoors(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_STEEL_DOOR];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeSteelDoor;
 		object->collision = SteelDoorCollision;
@@ -380,7 +380,7 @@ void StartDoors(ObjectInfo* object)
 void StartTraps(ObjectInfo* object)
 {
 	object = &Objects[ID_DARTS];
-	if (object->loaded)
+
 	{
 		object->collision = ObjectCollision;
 		object->control = ControlDart;
@@ -388,7 +388,7 @@ void StartTraps(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_DART_EMITTER];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeDartEmitter;
 		object->control = ControlDartEmitter;
@@ -396,7 +396,7 @@ void StartTraps(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_HOMING_DART_EMITTER];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeDartEmitter;
 		object->control = ControlDartEmitter;
@@ -404,7 +404,7 @@ void StartTraps(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_ROPE];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeRope;
 		object->control = RopeControl;
@@ -413,14 +413,14 @@ void StartTraps(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_POLEROPE];
-	if (object->loaded)
+
 	{
 		object->collision = PoleCollision;
 		object->SetHitEffect(true);
 	}
 
 	object = &Objects[ID_BURNING_TORCH_ITEM];
-	if (object->loaded)
+
 	{
 		object->control = TorchControl;
 		object->collision = PickupCollision;
@@ -428,7 +428,7 @@ void StartTraps(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_FALLING_BLOCK];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeFallingBlock;
 		object->control = FallingBlockControl;
@@ -436,7 +436,7 @@ void StartTraps(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_FALLING_BLOCK2];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeFallingBlock;
 		object->control = FallingBlockControl;
@@ -444,7 +444,7 @@ void StartTraps(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_CRUMBLING_FLOOR];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeCrumblingPlatform;
 		object->control = ControlCrumblingPlatform;
@@ -452,18 +452,18 @@ void StartTraps(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_PARALLEL_BARS];
-	if (object->loaded)
+
 		object->collision = HorizontalBarCollision;
 
 	object = &Objects[ID_LADDER_ONE_SIDED];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeLadder;
 		object->collision = CollideLadder;
 	}
 
 	object = &Objects[ID_LADDER_DOUBLE_SIDED];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeLadder;
 		object->collision = CollideLadder;
@@ -473,13 +473,13 @@ void StartTraps(ObjectInfo* object)
 void StartServiceObjects(ObjectInfo* object)
 {
 	object = &Objects[ID_CAMERA_TARGET];
-	if (object->loaded)
+
 	{
 		object->Hidden = true;
 	}
 
 	object = &Objects[ID_TIGHT_ROPE];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeTightrope;
 		object->collision = TightropeCollision;
@@ -487,14 +487,14 @@ void StartServiceObjects(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_EARTHQUAKE];
-	if (object->loaded)
+
 	{
 		object->control = EarthquakeControl;
 		object->Hidden = true;
 	}
 
 	object = &Objects[ID_KILL_ALL_TRIGGERS];
-	if (object->loaded)
+
 	{
 		object->control = KillAllCurrentItems;
 		object->Hidden = true;
@@ -502,14 +502,14 @@ void StartServiceObjects(ObjectInfo* object)
 	}
 
 	object = &Objects[ID_TRIGGER_TRIGGERER];
-	if (object->loaded)
+
 	{
 		object->control = ControlTriggerTriggerer;
 		object->Hidden = true;
 	}
 
 	object = &Objects[ID_WATERFALLMIST];
-	if (object->loaded)
+
 	{
 		object->control = ControlWaterfallMist;
 		object->Hidden = true;

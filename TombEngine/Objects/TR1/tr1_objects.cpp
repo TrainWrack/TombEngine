@@ -37,7 +37,7 @@ using namespace TEN::Entities::Traps;
 static void StartEntity(ObjectInfo* obj)
 {
 	obj = &Objects[ID_WOLF];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeWolf;
 		obj->control = WolfControl;
@@ -52,7 +52,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_BEAR];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->control = BearControl;
@@ -67,7 +67,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_APE];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->control = ApeControl;
@@ -82,7 +82,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_BIG_RAT];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeBigRat;
 		obj->control = BigRatControl;
@@ -98,7 +98,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_NATLA];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -114,7 +114,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_GIANT_MUTANT];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -129,7 +129,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_DOPPELGANGER];
-	if (obj->loaded)
+
 	{
 		// NOTE: lara is obviously loaded by default.
 		auto& laraObj = Objects[ID_LARA];
@@ -145,7 +145,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_CENTAUR_MUTANT];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->control = ControlCentaur;
@@ -162,7 +162,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_WINGED_MUMMY];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeWingedMutant;
 		obj->control = ControlWingedMutant;
@@ -179,7 +179,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_COWBOY];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCowboy;
 		obj->control = CowboyControl;
@@ -195,7 +195,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_KOLD];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeKold;
 		obj->control = ControlKold;
@@ -211,7 +211,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_SKATEBOARD_KID];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeSkateboardKid;
 		obj->control = ControlSkateboardKid;
@@ -230,7 +230,7 @@ static void StartEntity(ObjectInfo* obj)
 static void StartObject(ObjectInfo* obj)
 {
 	obj = &Objects[ID_DOPPELGANGER_ORIGIN];
-	if (obj->loaded)
+
 	{
 		obj->collision = AIPickupCollision;
 		obj->Hidden = true;
@@ -240,7 +240,7 @@ static void StartObject(ObjectInfo* obj)
 static void StartTrap(ObjectInfo* obj)
 {
 	obj = &Objects[ID_DAMOCLES_SWORD];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeDamoclesSword;
 		obj->control = ControlDamoclesSword;
@@ -250,9 +250,8 @@ static void StartTrap(ObjectInfo* obj)
 	}
 	
 	obj = &Objects[ID_THOR_HAMMER_HANDLE];
-	if (obj->loaded)
+
 	{
-		CheckIfSlotExists(ID_THOR_HAMMER_HEAD, "Thor hammer");
 		obj->Initialize = InitializeThorHammer;
 		obj->collision = CollideThorHammerHandle;
 		obj->control = ControlThorHammer;
@@ -261,16 +260,15 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_THOR_HAMMER_HEAD];
-	if (obj->loaded)
+
 	{
-		CheckIfSlotExists(ID_THOR_HAMMER_HANDLE, "Thor hammer");
 		obj->collision = CollideThorHammer;
 		obj->shadowType = ShadowMode::All;
 		obj->SetHitEffect(true);
 	}
 
 	obj = &Objects[ID_SLAMMING_DOORS];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeSlammingDoors;
 		obj->control = ControlSlammingDoors;
@@ -280,7 +278,7 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_SWINGING_BLADE];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeSwingingBlade;
 		obj->control = ControlSwingingBlade;
@@ -290,7 +288,7 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_ELECTRIC_BALL];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeElectricBall;
 		obj->control = ControlElectricBall;
@@ -303,7 +301,7 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_ELECTRIC_BALL_IMPACT_POINT];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeElectricBallImpactPoint;
 		obj->Hidden = true;

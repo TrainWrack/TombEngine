@@ -43,7 +43,7 @@ using namespace TEN::Animation;
 	GameBoundingBox::GameBoundingBox(const ItemInfo* item)
 	{
 		// If object has no animations, return empty bounds.
-		if (Objects[item->ObjectNumber].Animations.empty())
+		if (item->Animation.AnimObjectID == ID_NO_OBJECT || Objects[item->Animation.AnimObjectID].Animations.empty())
 		{
 			*this = GameBoundingBox::Zero;
 			return;

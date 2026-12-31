@@ -9,7 +9,8 @@ namespace TEN::Entities::Creatures::TR5
 
 	GuardianInfo& GetGuardianInfo(ItemInfo& item);
 
-	void InitializeGuardian(short itemNumber);
+    bool ResolveGuardianLinks(ItemInfo& item);
+    void InitializeGuardian(short itemNumber);
 	void ControlGuardian(short itemNumber);
 
 	void DoGuardianLaserAttack(ItemInfo* item);

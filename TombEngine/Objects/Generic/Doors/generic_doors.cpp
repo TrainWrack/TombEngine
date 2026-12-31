@@ -61,10 +61,10 @@ namespace TEN::Entities::Doors
 	{
 		auto& doorItem = g_Level.Items[itemNumber];
 
-		if (doorItem.ObjectNumber == ID_SEQUENCE_DOOR1)
+		if (doorItem.GetBehaviour() == ID_SEQUENCE_DOOR1)
 			doorItem.Flags &= 0xBFFFu;
 
-		if (doorItem.ObjectNumber == ID_LIFT_DOORS1 || doorItem.ObjectNumber == ID_LIFT_DOORS2)
+		if (doorItem.GetBehaviour() == ID_LIFT_DOORS1 || doorItem.GetBehaviour() == ID_LIFT_DOORS2)
 			doorItem.ItemFlags[0] = 4096;
 
 		doorItem.Data = ItemData(DOOR_DATA());
@@ -363,8 +363,8 @@ namespace TEN::Entities::Doors
 			{
 				if (coll->Setup.EnableObjectPush)
 				{
-					if (!(doorItem.ObjectNumber >= ID_LIFT_DOORS1 &&
-						doorItem.ObjectNumber <= ID_LIFT_DOORS2) || doorItem.ItemFlags[0])
+					if (!(doorItem.GetBehaviour() >= ID_LIFT_DOORS1 &&
+						doorItem.GetBehaviour() <= ID_LIFT_DOORS2) || doorItem.ItemFlags[0])
 					{
 						ItemPushItem(&doorItem, playerItem, coll, false, 1);
 					}
@@ -426,7 +426,7 @@ namespace TEN::Entities::Doors
 			return;
 		}
 
-		if (doorItem.ObjectNumber < ID_LIFT_DOORS1 || doorItem.ObjectNumber > ID_LIFT_DOORS2)
+		if (doorItem.GetBehaviour() < ID_LIFT_DOORS1 || doorItem.GetBehaviour() > ID_LIFT_DOORS2)
 		{
 			if (TriggerActive(&doorItem))
 			{

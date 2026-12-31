@@ -187,7 +187,6 @@ namespace TEN::Entities::TR4
 	static void UpdateRespawnedBaboon(short itemNumber)
 	{
 		auto* item = &g_Level.Items[itemNumber];
-		auto* object = &Objects[item->ObjectNumber];
 
 		auto* baboonRespawn = BaboonRespawn.GetBaboonRespawn(item->ItemFlags[0]);
 		if (baboonRespawn == nullptr)
@@ -203,7 +202,7 @@ namespace TEN::Entities::TR4
 			baboonRespawn->Count++;
 
 		SetAnimation(item, BABOON_ANIM_SIT_IDLE);
-		item->HitPoints = object->HitPoints;
+		item->HitPoints = item->GetStartingHP();
 
 		RemoveActiveItem(itemNumber);
 		item->Status = ITEM_INVISIBLE;
@@ -212,7 +211,7 @@ namespace TEN::Entities::TR4
 
 		DisableEntityAI(itemNumber);
 
-		if (item->ObjectNumber == ID_BABOON_NORMAL)
+		if (item->GetBehaviour() == ID_BABOON_NORMAL)
 		{
 			if (item->TriggerFlags == 1)
 				return;
@@ -237,13 +236,11 @@ namespace TEN::Entities::TR4
 	void InitializeBaboon(short itemNumber)
 	{
 		auto* item = &g_Level.Items[itemNumber];
-		if (!Objects[ID_BABOON_NORMAL].loaded)
-			TENLog("Failed to assign ID_BABOON_INV|ID_BABOON_SILENT animation index; ID_BABOON_NORMAL not found.", LogLevel::Warning);
 
 		InitializeCreature(itemNumber);
 		SetAnimation(item, BABOON_ANIM_SIT_IDLE);
 
-		if (item->ObjectNumber == ID_BABOON_SILENT && item->TriggerFlags != 0)
+		if (item->GetBehaviour() == ID_BABOON_SILENT && item->TriggerFlags != 0)
 			BaboonRespawn.Add(item, item->TriggerFlags);
 		else
 			item->ItemFlags[0] = NO_BABOON;
@@ -281,7 +278,7 @@ namespace TEN::Entities::TR4
 			CreatureAIInfo(item, &AI);
 
 			AI_INFO laraAI;
-			if (!item->HitStatus && item->ObjectNumber == ID_BABOON_NORMAL)
+			if (!item->HitStatus && item->GetBehaviour() == ID_BABOON_NORMAL)
 			{
 				int dx = LaraItem->Pose.Position.x - item->Pose.Position.x;
 				int dz = LaraItem->Pose.Position.z - item->Pose.Position.z;

@@ -92,7 +92,7 @@ namespace TEN::Entities::Doors
 				}
 				else
 				{
-					if (doorItem->ObjectNumber >= ID_KICK_DOOR1)
+					if (doorItem->GetBehaviour() >= ID_KICK_DOOR1)
 					{
 						if (MoveLaraPosition(KickDoorPos, doorItem, laraItem))
 						{

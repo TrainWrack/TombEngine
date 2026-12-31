@@ -6,6 +6,7 @@ namespace TEN::Entities::TR4
 {
 	struct LOCUST_INFO
 	{
+        GAME_OBJECT_ID SourceSlot = ID_NO_OBJECT;
 		bool On;
 		Pose Pose;
 		short RoomNumber;

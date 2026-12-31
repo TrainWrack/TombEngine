@@ -5,6 +5,7 @@ namespace TEN::Entities::TR4
 {
 	struct BeetleData
 	{
+        GAME_OBJECT_ID SourceSlot = ID_NO_OBJECT;
 		Pose Pose;
 		short RoomNumber;
 		int Velocity;

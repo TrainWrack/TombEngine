@@ -13,6 +13,7 @@
 #include "Game/misc.h"
 #include "Game/pickup/pickup.h"
 #include "Game/Setup.h"
+#include "Game/StructuralRoles.h"
 #include "Math/Math.h"
 #include "Specific/clock.h"
 #include "Specific/Input/Input.h"
@@ -116,25 +117,23 @@ namespace TEN::Entities::Creatures::TR2
 
 	static void InitializeDragonBones(const ItemInfo& item)
 	{
-		int frontBoneItemNumber = SpawnItem(item, ID_DRAGON_BONE_FRONT);
-		int backBoneItemNumber = SpawnItem(item, ID_DRAGON_BONE_BACK);
+        int frontBoneItemNumber = SpawnStructuralPart(item, item.Roles.FrontBonesSlot, ID_DRAGON_BONE_FRONT);
+        if (frontBoneItemNumber == NO_VALUE)
+            return;
 
-		if (backBoneItemNumber == NO_VALUE || frontBoneItemNumber == NO_VALUE)
-		{
-			TENLog("Failed to create dragon skeleton objects.", LogLevel::Warning);
-			return;
-		}
+        int backBoneItemNumber = SpawnStructuralPart(item, item.Roles.BackBonesSlot, ID_DRAGON_BONE_BACK);
+
+        if (backBoneItemNumber == NO_VALUE)
+            KillItem(frontBoneItemNumber);
 	}
 
-	static void InitializeDragonBack(ItemInfo& frontItem)
+    static bool InitializeDragonBack(ItemInfo& frontItem)
 	{
-		int backItemNumber = SpawnItem(frontItem, ID_DRAGON_BACK);
+        frontItem.ItemFlags[0] = NO_VALUE;
+        int backItemNumber = SpawnStructuralPart(frontItem, frontItem.Roles.BackSegmentSlot, ID_DRAGON_BACK);
 
 		if (backItemNumber == NO_VALUE)
-		{
-			TENLog("Failed to create dragon back body segment.", LogLevel::Warning);
-			return;
-		}
+            return false;
 
 		auto& backItem = g_Level.Items[backItemNumber];
 		backItem.Status = ITEM_INVISIBLE;
@@ -145,23 +144,31 @@ namespace TEN::Entities::Creatures::TR2
 		// Store back body segment item number.
 		frontItem.ItemFlags[0] = backItemNumber;
 		backItem.ItemFlags[0] = NO_VALUE;
+        return true;
 	}
 
 	void InitializeDragon(short itemNumber)
 	{
 		auto& item = g_Level.Items[itemNumber];
 
-		// Initialize front body segment.
-		InitializeCreature(item.Index);
-		SetAnimation(item, DRAGON_ANIM_IDLE);
+        if (!InitializeDragonBack(item))
+        {
+            item.Collidable = false;
+            item.Status = ITEM_INVISIBLE;
+            RemoveActiveItem(itemNumber);
+            return;
+        }
 
-		// Initialize back body segment.
-		InitializeDragonBack(item);
+        InitializeCreature(item.Index);
+        SetAnimation(item, DRAGON_ANIM_IDLE);
 	}
 
 	static void SyncDragonBackSegment(ItemInfo& frontItem)
 	{
-		short& backItemNumber = frontItem.ItemFlags[0];
+        if (!IsStructuralPart(frontItem, frontItem.Roles.BackSegmentSlot, ID_DRAGON_BACK))
+            return;
+
+        short& backItemNumber = frontItem.ItemFlags[0];
 		auto& backItem = g_Level.Items[backItemNumber];
 
 		// Sync destruction.
@@ -393,7 +400,7 @@ namespace TEN::Entities::Creatures::TR2
 						item.Animation.TargetState = DRAGON_STATE_IDLE;
 
 					if (timer == DRAGON_LIVE_TIME + DRAGON_ALMOST_LIVE)
-						item.HitPoints = Objects[ID_DRAGON_FRONT].HitPoints / 2;
+                        item.HitPoints = item.GetStartingHP() / 2;
 
 					if (!flagDaggerDeath)
 					{

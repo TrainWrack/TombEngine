@@ -54,7 +54,7 @@ namespace TEN::Collision::Los
 					continue;
 
 				// 2) Check collidability.
-				const auto& object = Objects[item.ObjectNumber];
+				const auto& object = Objects[item.GetBehaviour()];
 				if (!(item.IsLara() && includePlayer) &&
 					(!item.Collidable || item.Flags & IFLAG_KILLED || object.collision == nullptr || object.Hidden))
 				{

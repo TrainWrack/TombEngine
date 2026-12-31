@@ -878,9 +878,8 @@ namespace TEN::Entities::Creatures::TR5
 	void RomanStatueHit(ItemInfo& target, ItemInfo& source, std::optional<GameVector> pos, int damage, bool isExplosive, int jointIndex)
 	{
 		const auto& player = *GetLaraInfo(&source);
-		const auto& object = Objects[target.ObjectNumber];
 
-		if (object.hitEffect == HitEffect::Richochet && pos.has_value())
+		if (target.GetHitEffect() == HitEffect::Richochet && pos.has_value())
 		{
 			TriggerRicochetSpark(*pos, source.Pose.Orientation.y, false);
 			SoundEffect(SFX_TR5_SWORD_GOD_HIT_METAL, &target.Pose);

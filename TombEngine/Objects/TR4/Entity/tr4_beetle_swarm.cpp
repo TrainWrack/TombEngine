@@ -92,6 +92,7 @@ namespace TEN::Entities::TR4
 
 					beetle->Pose.Orientation.x = 0;
 					beetle->Pose.Orientation.z = 0;
+					beetle->SourceSlot = item->ObjectNumber;
 					beetle->On = true;
 					beetle->Velocity = (GetRandomControl() & 0x1F) + 1;
 					beetle->Flags = 0;
@@ -102,7 +103,6 @@ namespace TEN::Entities::TR4
 
 	void ClearBeetleSwarm()
 	{
-		if (Objects[ID_LITTLE_BEETLE].loaded)
 		{
 			memset(BeetleSwarm, 0, NUM_BEETLES * sizeof(BeetleData));
 			NextBeetle = 0;

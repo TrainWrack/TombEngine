@@ -5,6 +5,7 @@ constexpr auto NUM_BATS = 64;
 
 struct BatData
 {
+    GAME_OBJECT_ID SourceSlot = ID_NO_OBJECT;
 	bool On;
 	Pose Pose;
 	short RoomNumber;

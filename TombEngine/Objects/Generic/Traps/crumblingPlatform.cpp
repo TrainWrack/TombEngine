@@ -248,7 +248,7 @@ namespace TEN::Entities::Traps
 		case CRUMBLING_PLATFORM_STATE_LAND:
 		{
 			// Align to surface.
-			auto radius = Vector2(Objects[item.ObjectNumber].radius);
+			auto radius = Vector2(item.GetRadius());
 			AlignEntityToSurface(&item, radius);
 
 			// Deactivate.

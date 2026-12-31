@@ -203,16 +203,16 @@ namespace TEN::Entities::Vehicles
 		switch (mountType)
 		{
 		case VehicleMountType::LevelStart:
-			SetAnimationFromSlot(*laraItem, ID_MINECART_LARA_ANIMS, MINECART_ANIM_IDLE);
+			SetAnimationFromSlot(*laraItem, minecartItem->Roles.RiderAnimationSlot, MINECART_ANIM_IDLE);
 			break;
 
 		case VehicleMountType::Left:
-			SetAnimationFromSlot(*laraItem, ID_MINECART_LARA_ANIMS, MINECART_ANIM_MOUNT_LEFT);
+			SetAnimationFromSlot(*laraItem, minecartItem->Roles.RiderAnimationSlot, MINECART_ANIM_MOUNT_LEFT);
 			break;
 
 		default:
 		case VehicleMountType::Right:
-			SetAnimationFromSlot(*laraItem, ID_MINECART_LARA_ANIMS, MINECART_ANIM_MOUNT_RIGHT);
+			SetAnimationFromSlot(*laraItem, minecartItem->Roles.RiderAnimationSlot, MINECART_ANIM_MOUNT_RIGHT);
 			break;
 		}
 
@@ -225,7 +225,7 @@ namespace TEN::Entities::Vehicles
 		minecart->Flags = 0;
 
 		if (mountType == VehicleMountType::LevelStart)
-			MinecartWrenchTake(minecart, laraItem);
+			MinecartWrenchTake(minecartItem, laraItem);
 	}
 
 	static void TriggerWheelSparkles(ItemInfo* minecartItem, bool left)
@@ -245,10 +245,10 @@ namespace TEN::Entities::Vehicles
 		}
 	}
 
-	void MinecartWrenchTake(MinecartInfo* minecart, ItemInfo* laraItem)
+	void MinecartWrenchTake(ItemInfo* minecartItem, ItemInfo* laraItem)
 	{
-		laraItem->Model.MeshIndex[LM_RHAND] = Objects[ID_MINECART_LARA_ANIMS].meshIndex + LM_RHAND;
-		minecart->Flags |= MINECART_FLAG_WRENCH_MESH;
+		laraItem->Model.MeshIndex[LM_RHAND] = Objects[minecartItem->Roles.RiderAnimationSlot].meshIndex + LM_RHAND;
+		GetMinecartInfo(minecartItem)->Flags |= MINECART_FLAG_WRENCH_MESH;
 	}
 
 	void MinecartWrenchPut(MinecartInfo* minecart, ItemInfo* laraItem)
@@ -311,10 +311,10 @@ namespace TEN::Entities::Vehicles
 					item->Status != ITEM_INVISIBLE &&
 					item != laraItem && item != minecartItem)
 				{
-					auto* object = &Objects[item->ObjectNumber];
+					auto* object = &Objects[item->GetBehaviour()];
 
 					if (object->collision &&
-						(object->intelligent || item->ObjectNumber == ID_ROLLINGBALL || item->ObjectNumber == ID_MINECART_SWITCH))
+						(object->intelligent || item->GetBehaviour() == ID_ROLLINGBALL || item->GetBehaviour() == ID_MINECART_SWITCH))
 					{
 						auto direction = minecartItem->Pose.Position - item->Pose.Position;
 
@@ -324,7 +324,7 @@ namespace TEN::Entities::Vehicles
 						{
 							if (TestBoundsCollide(item, laraItem, MINECART_ENTITY_RADIUS))
 							{
-								if (item->ObjectNumber == ID_MINECART_SWITCH)
+								if (item->GetBehaviour() == ID_MINECART_SWITCH)
 								{
 									if (item->Animation.FrameNumber == 0 &&
 										(laraItem->Animation.ActiveState == MINECART_STATE_SWIPE && laraItem->Animation.AnimNumber == MINECART_ANIM_SWIPE_WRENCH))
@@ -339,7 +339,7 @@ namespace TEN::Entities::Vehicles
 										}
 									}
 								}
-								else if (item->ObjectNumber == ID_ROLLINGBALL)
+								else if (item->GetBehaviour() == ID_ROLLINGBALL)
 								{
 									/*code, kill lara and stop both the boulder and the minecart*/
 								}
@@ -818,7 +818,7 @@ namespace TEN::Entities::Vehicles
 				if (!(minecart->Flags & MINECART_FLAG_WRENCH_MESH) &&
 					laraItem->Animation.FrameNumber == MINECART_WRENCH_MESH_TOGGLE_FRAME)
 				{
-					MinecartWrenchTake(minecart, laraItem);
+					MinecartWrenchTake(minecartItem, laraItem);
 				}
 			}
 
@@ -890,7 +890,7 @@ namespace TEN::Entities::Vehicles
 			if (minecartItem->Pose.Orientation.z > MINECART_TERMINAL_ANGLE ||
 				minecartItem->Pose.Orientation.z < -MINECART_TERMINAL_ANGLE)
 			{
-				SetAnimationFromSlot(*laraItem, ID_MINECART_LARA_ANIMS, MINECART_ANIM_TURN_DEATH);
+				SetAnimationFromSlot(*laraItem, minecartItem->Roles.RiderAnimationSlot, MINECART_ANIM_TURN_DEATH);
 				minecartItem->Animation.Velocity.z = 0.0f;
 				minecart->Velocity = 0;
 				minecart->Flags = (minecart->Flags & ~MINECART_FLAG_CONTROL) | MINECART_FLAG_STOPPED | MINECART_FLAG_DEAD;
@@ -906,7 +906,7 @@ namespace TEN::Entities::Vehicles
 
 			if (floorHeight < -CLICK(2) || coll.HitStatic)
 			{
-				SetAnimationFromSlot(*laraItem, ID_MINECART_LARA_ANIMS, MINECART_ANIM_WALL_DEATH);
+				SetAnimationFromSlot(*laraItem, minecartItem->Roles.RiderAnimationSlot, MINECART_ANIM_WALL_DEATH);
 				laraItem->HitPoints = -1;
 				minecartItem->Animation.Velocity.z = 0;
 				minecart->Velocity = 0;
@@ -922,7 +922,7 @@ namespace TEN::Entities::Vehicles
 
 				if (coll.HitStatic)
 				{
-					SetAnimationFromSlot(*laraItem, ID_MINECART_LARA_ANIMS, MINECART_ANIM_BONK_HEAD);
+					SetAnimationFromSlot(*laraItem, minecartItem->Roles.RiderAnimationSlot, MINECART_ANIM_BONK_HEAD);
 
 					DoLotsOfBlood(
 						laraItem->Pose.Position.x,
@@ -952,7 +952,7 @@ namespace TEN::Entities::Vehicles
 				 laraItem->Animation.ActiveState != MINECART_STATE_TURN_DEATH &&
 				 laraItem->Animation.ActiveState != MINECART_STATE_WALL_DEATH)
 		{
-			SetAnimationFromSlot(*laraItem, ID_MINECART_LARA_ANIMS, MINECART_ANIM_DEATH);
+			SetAnimationFromSlot(*laraItem, minecartItem->Roles.RiderAnimationSlot, MINECART_ANIM_DEATH);
 			laraItem->HitPoints = -1;
 			minecartItem->Animation.Velocity.z = 0;
 			minecart->Flags = (minecart->Flags & ~MINECART_FLAG_CONTROL) | (MINECART_FLAG_STOPPED | MINECART_FLAG_DEAD);

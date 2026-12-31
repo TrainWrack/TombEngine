@@ -35,6 +35,7 @@ int              PlayerHitPoints       = 0;
 LaraInfo         PlayerBackup          = {};
 MoveableAnimData PlayerAnim            = {};
 GAME_OBJECT_ID   PlayerVehicleObjectID = GAME_OBJECT_ID::ID_NO_OBJECT;
+static GAME_OBJECT_ID PlayerVehicleBehaviour = ID_NO_OBJECT;
 
 void BackupLara()
 {
@@ -48,6 +49,7 @@ void BackupLara()
 	if (Lara.Context.Vehicle != NO_VALUE)
 	{
 		PlayerVehicleObjectID = g_Level.Items[Lara.Context.Vehicle].ObjectNumber;
+        PlayerVehicleBehaviour = g_Level.Items[Lara.Context.Vehicle].GetBehaviour();
 	}
 	else
 	{
@@ -212,28 +214,55 @@ void InitializeLaraStartPosition(ItemInfo& playerItem)
 	playerItem.Location.Height = playerItem.Pose.Position.y;
 }
 
+static ItemInfo* FindTransferredVehicle()
+{
+    for (int i = 0; i < g_Level.NumItems; i++)
+    {
+        auto& item = g_Level.Items[i];
+        if (item.ObjectNumber != PlayerVehicleObjectID || item.GetBehaviour() != PlayerVehicleBehaviour)
+            continue;
+
+        auto source = item.Roles.RiderAnimationSlot;
+        if (source == ID_NO_OBJECT || PlayerAnim.AnimNumber < 0 || PlayerAnim.FrameNumber < 0)
+            continue;
+
+        const auto& animations = Objects[source].Animations;
+        if (PlayerAnim.AnimNumber < (int)animations.size() && PlayerAnim.FrameNumber < (int)animations[PlayerAnim.AnimNumber].Frames.size())
+            return &item;
+    }
+
+    return nullptr;
+}
+
 void InitializePlayerVehicle(ItemInfo& playerItem)
 {
 	if (PlayerVehicleObjectID == GAME_OBJECT_ID::ID_NO_OBJECT)
 		return;
 
-	auto* vehicle = FindItem(PlayerVehicleObjectID);
-	if (vehicle == nullptr)
-		return;
+    auto* vehicle = FindTransferredVehicle();
+    if (vehicle == nullptr)
+    {
+        TENLog(fmt::format("Cannot transfer vehicle slot {} with behaviour {} and rider animation {}.",
+            PlayerVehicleObjectID, PlayerVehicleBehaviour, PlayerAnim.AnimNumber), LogLevel::Warning);
+        PlayerVehicleObjectID = ID_NO_OBJECT;
+        InitializeLaraAnims(&playerItem);
+        return;
+    }
 
 	// Restore vehicle.
 	TENLog(fmt::format("Transferring vehicle {} from the previous level.", GetObjectName(PlayerVehicleObjectID)));
 	vehicle->Pose = playerItem.Pose;
 	SetLaraVehicle(&playerItem, vehicle);
 	playerItem.Animation = PlayerAnim;
+    playerItem.Animation.AnimObjectID = vehicle->Roles.RiderAnimationSlot;
 
 	// HACK: Reinitialize vehicles which require specific parameters to be reset according to Lara pose.
 
-	switch (vehicle->ObjectNumber)
+	switch (vehicle->GetBehaviour())
 	{
 	case GAME_OBJECT_ID::ID_KAYAK:
 		InitializeKayak(vehicle->Index);
-		KayakPaddleTake(GetKayakInfo(&g_Level.Items[vehicle->Index]), &playerItem);
+		KayakPaddleTake(vehicle, &playerItem);
 		break;
 
 	case GAME_OBJECT_ID::ID_MOTORBIKE:
@@ -253,7 +282,7 @@ void InitializePlayerVehicle(ItemInfo& playerItem)
 		break;
 
 	case GAME_OBJECT_ID::ID_MINECART:
-		MinecartWrenchTake(GetMinecartInfo(&g_Level.Items[vehicle->Index]), &playerItem);
+		MinecartWrenchTake(vehicle, &playerItem);
 		break;
 
 	case GAME_OBJECT_ID::ID_SPEEDBOAT:
@@ -277,8 +306,8 @@ void InitializePlayerVehicle(ItemInfo& playerItem)
 
 	// HACK: Reset activity status because boats need to be on active item linked list.
 
-	if (vehicle->ObjectNumber == GAME_OBJECT_ID::ID_RUBBER_BOAT ||
-		vehicle->ObjectNumber == GAME_OBJECT_ID::ID_SPEEDBOAT)
+	if (vehicle->GetBehaviour() == GAME_OBJECT_ID::ID_RUBBER_BOAT ||
+		vehicle->GetBehaviour() == GAME_OBJECT_ID::ID_SPEEDBOAT)
 	{
 		RemoveActiveItem(vehicle->Index, false);
 		AddActiveItem(vehicle->Index);

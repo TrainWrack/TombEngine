@@ -237,8 +237,8 @@ namespace TEN::Entities::TR4
 
 				if (targetCreature->ItemNumber == NO_VALUE ||
 					targetCreature->ItemNumber == itemNumber ||
-					g_Level.Items[targetCreature->ItemNumber].ObjectNumber == ID_VON_CROY ||
-					g_Level.Items[targetCreature->ItemNumber].ObjectNumber == ID_GUIDE)
+					g_Level.Items[targetCreature->ItemNumber].GetBehaviour() == ID_VON_CROY ||
+					g_Level.Items[targetCreature->ItemNumber].GetBehaviour() == ID_GUIDE)
 				{
 					continue;
 				}

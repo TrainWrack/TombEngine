@@ -83,6 +83,7 @@ void LittleRatsControl(short itemNumber)
 
 				rat->Pose.Orientation.x = 0;
 				rat->Pose.Orientation.z = 0;
+				rat->SourceSlot = item->ObjectNumber;
 				rat->On = true;
 				rat->Flags = GetRandomControl() & 30;
 				rat->Velocity = (GetRandomControl() & 31) + 1;
@@ -93,7 +94,6 @@ void LittleRatsControl(short itemNumber)
 
 void ClearRats()
 {
-	if (Objects[ID_RATS_EMITTER].loaded)
 	{
 		memset(Rats, 0, NUM_RATS * sizeof(RatData));
 		NextRat = 0;
@@ -134,7 +134,6 @@ void InitializeLittleRats(short itemNumber)
 
 void UpdateRats()
 {
-	if (Objects[ID_RATS_EMITTER].loaded)
 	{
 		for (int i = 0; i < NUM_RATS; i++)
 		{

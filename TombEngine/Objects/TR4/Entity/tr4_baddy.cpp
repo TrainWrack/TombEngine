@@ -216,9 +216,7 @@ namespace TEN::Entities::TR4
 
 		InitializeCreature(itemNumber);
 
-		short objectNumber = (Objects[ID_BADDY2].loaded ? ID_BADDY2 : ID_BADDY1);
-
-		if (item->ObjectNumber == ID_BADDY1)
+		if (item->GetBehaviour() == ID_BADDY1)
 		{
 			item->SetMeshSwapFlags(MESHSWAPFLAGS_BADDY_GUN);
 			item->MeshBits = 0xFF81FFFF;
@@ -333,8 +331,6 @@ namespace TEN::Entities::TR4
 		short joint3 = 0;
 
 		// TODO: better add a second control routine for baddy 2 instead of mixing them?
-		short objectNumber = (Objects[ID_BADDY2].loaded ? ID_BADDY2 : ID_BADDY1);
-
 		if (creature->MuzzleFlash[0].Delay != 0)
 			creature->MuzzleFlash[0].Delay--;
 
@@ -485,7 +481,7 @@ namespace TEN::Entities::TR4
 					{
 						auto* possibleBaddy = &g_Level.Items[i];
 
-						if (possibleBaddy->ObjectNumber == ID_BADDY1 || possibleBaddy->ObjectNumber == ID_BADDY2 &&
+						if (possibleBaddy->GetBehaviour() == ID_BADDY1 || possibleBaddy->GetBehaviour() == ID_BADDY2 &&
 							(item->TriggerFlags / 1000) == (possibleBaddy->TriggerFlags / 1000) - 1 &&
 							!(possibleBaddy->Flags & IFLAG_KILLED))
 						{
@@ -632,7 +628,7 @@ namespace TEN::Entities::TR4
 					break;
 				}
 
-				if (item->ObjectNumber == ID_BADDY2 &&
+				if (item->GetBehaviour() == ID_BADDY2 &&
 					item->TestMeshSwapFlags(MESHSWAPFLAGS_BADDY_SWORD_NINJA) &&
 					item == Lara.TargetEntity &&
 					laraAI.ahead &&
@@ -854,7 +850,7 @@ namespace TEN::Entities::TR4
 					joint3 = AI.angle;
 				
 				if (Random::GenerateInt(0, 30) > 20 &&
-					objectNumber == ID_BADDY2 &&
+					item->GetBehaviour() == ID_BADDY2 &&
 					item->Animation.FrameNumber == FRAME_BADDY_RUN_TO_SOMERSAULT &&
 					height3 == height1 &&
 					abs(height1 - item->Pose.Position.y) < CLICK(1.5f) &&
@@ -1137,9 +1133,9 @@ namespace TEN::Entities::TR4
 				}
 
 				if (creature->Enemy->ObjectNumber == ID_SMALLMEDI_ITEM)
-					item->HitPoints += Objects[item->ObjectNumber].HitPoints / 2;
+					item->HitPoints += item->GetStartingHP() / 2;
 				else if (creature->Enemy->ObjectNumber == ID_BIGMEDI_ITEM)
-					item->HitPoints = Objects[item->ObjectNumber].HitPoints;
+					item->HitPoints = item->GetStartingHP();
 				else if (creature->Enemy->ObjectNumber == ID_UZI_AMMO_ITEM)
 					item->ItemFlags[2] += BADDY_UZI_AMMO;
 				else
@@ -1229,7 +1225,7 @@ namespace TEN::Entities::TR4
 				if (item->Animation.FrameNumber != FRAME_BADDY_DRAW_SWORD)
 					break;
 
-				if (item->ObjectNumber == ID_BADDY1)
+				if (item->GetBehaviour() == ID_BADDY1)
 					item->SetMeshSwapFlags(MESHSWAPFLAGS_BADDY_SWORD_SIMPLE);
 				else
 					item->SetMeshSwapFlags(MESHSWAPFLAGS_BADDY_SWORD_NINJA);
@@ -1343,7 +1339,6 @@ namespace TEN::Entities::TR4
 	void Baddy2Hit(ItemInfo& target, ItemInfo& source, std::optional<GameVector> pos, int damage, bool isExplosive, int jointIndex)
 	{
 		const auto& player = *GetLaraInfo(&source);
-		const auto& object = Objects[target.ObjectNumber];
 
 		if (pos.has_value())
 		{
@@ -1359,7 +1354,7 @@ namespace TEN::Entities::TR4
 				TriggerRicochetSpark(*pos, source.Pose.Orientation.y, false);
 				return;
 			}
-			else if (object.hitEffect == HitEffect::Blood)
+			else if (target.GetHitEffect() == HitEffect::Blood)
 			{
 				DoBloodSplat(pos->x, pos->y, pos->z, Random::GenerateInt(4, 8), source.Pose.Orientation.y, pos->RoomNumber);
 			}

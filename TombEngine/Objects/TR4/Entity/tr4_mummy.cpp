@@ -258,7 +258,7 @@ namespace TEN::Entities::TR4
 				if (AI.distance < MUMMY_ACTIVATE_RANGE || Random::TestProbability(1 / 128.0f))
 				{
 					item->Animation.TargetState = MUMMY_STATE_COLLAPSED_TO_IDLE;
-					item->HitPoints = Objects[item->ObjectNumber].HitPoints;
+					item->HitPoints = item->GetStartingHP();
 				}
 
 				break;

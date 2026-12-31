@@ -1,6 +1,7 @@
 #include "framework.h"
 #include "Scripting/Internal/TEN/Properties/PropertyHandler.h"
 
+#include "Game/Behaviour.h"
 #include "Game/items.h"
 #include "Game/StaticMesh.h"
 #include "Specific/trutils.h"
@@ -76,7 +77,9 @@ namespace TEN::Scripting::Properties
 			return val;
 
 		// Layer 1: Fall back to global type property.
-		return GetRaw(item.ObjectNumber, hash);
+		if (item.GetBehaviour() != GetWadBehaviour(item.ObjectNumber))
+            return GetProfile(1, item.GetBehaviour()).GetRaw(hash);
+        return GetRaw(item.ObjectNumber, hash);
 	}
 
 	const PropertyValue* PropertyHandler::GetRaw(const StaticMesh& staticMesh, int hash)
@@ -92,7 +95,8 @@ namespace TEN::Scripting::Properties
 
 	void PropertyHandler::Clear()
 	{
-		_moveableProperties.clear();
+		ClearBehaviours();
+        _moveableProperties.clear();
 		_staticProperties.clear();
 	}
 

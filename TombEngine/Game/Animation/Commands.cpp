@@ -71,7 +71,7 @@ namespace TEN::Animation
 		if (isFrameBased)
 			return;
 
-		const auto& object = Objects[item.ObjectNumber];
+		const auto& object = Objects[item.GetBehaviour()];
 		if (object.intelligent && !item.AfterDeath)
 			item.AfterDeath = 1;
 
@@ -112,7 +112,7 @@ namespace TEN::Animation
 			if (isWater)
 			{
 				// HACK: Must update assets before removing this exception for water creatures.
-				const auto& object = Objects[item.ObjectNumber];
+				const auto& object = Objects[item.GetBehaviour()];
 				soundEnv = object.WaterCreature() ? SoundEnvironment::Underwater : SoundEnvironment::ShallowWater;
 			}
 

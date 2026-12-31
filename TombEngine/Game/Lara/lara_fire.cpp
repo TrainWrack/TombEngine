@@ -1020,7 +1020,7 @@ bool IsTargetOccludedByObjects(ItemInfo& playerItem, Vector3 origin, Vector3 tar
 		auto& moveableLos = los.Items.front();
 
 		// Don't filter out creatures.
-		if (!Objects[moveableLos.Item->ObjectNumber].intelligent)
+		if (!Objects[moveableLos.Item->GetBehaviour()].intelligent)
 		{
 			// Filter out moveables that are too small.
 			auto extents = moveableLos.Item->GetAabb().Extents;
@@ -1258,7 +1258,7 @@ void LaraTargetInfo(ItemInfo& laraItem, const WeaponInfo& weaponInfo)
 
 void HitTarget(ItemInfo* laraItem, ItemInfo* targetEntity, GameVector* hitPos, int damage, bool isExplosive, int bestJointIndex)
 {
-	const auto& object = Objects[targetEntity->ObjectNumber];
+	const auto& object = Objects[targetEntity->GetBehaviour()];
 
 	targetEntity->HitStatus = true;
 	if (targetEntity->IsCreature())
@@ -1282,6 +1282,6 @@ void SmashItem(short itemNumber)
 {
 	const auto& item = g_Level.Items[itemNumber];
 
-	if (item.ObjectNumber >= ID_SMASH_OBJECT1 && item.ObjectNumber <= ID_SMASH_OBJECT8)
+	if (item.GetBehaviour() >= ID_SMASH_OBJECT1 && item.GetBehaviour() <= ID_SMASH_OBJECT8)
 		SmashObject(itemNumber);
 }

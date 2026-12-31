@@ -58,7 +58,7 @@ namespace TEN::Entities::Traps
 	{
 		auto& item = g_Level.Items[itemNumber];
 
-		if (item.ObjectNumber != ID_TUNNEL_BORER)
+		if (item.GetBehaviour() != ID_TUNNEL_BORER)
 			return;
 
 		// Collide with objects.

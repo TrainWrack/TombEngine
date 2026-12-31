@@ -2,6 +2,7 @@
 #include "Objects/TR3/Vehicles/kayak.h"
 
 #include "Game/Animation/Animation.h"
+#include "Game/AssetRoles.h"
 #include "Game/camera.h"
 #include "Game/collision/collide_item.h"
 #include "Game/collision/collide_room.h"
@@ -178,16 +179,16 @@ namespace TEN::Entities::Vehicles
 		switch (mountType)
 		{
 		case VehicleMountType::LevelStart:
-			SetAnimationFromSlot(*laraItem, ID_KAYAK_LARA_ANIMS, KAYAK_ANIM_IDLE);
+			SetAnimationFromSlot(*laraItem, kayakItem->Roles.RiderAnimationSlot, KAYAK_ANIM_IDLE);
 			break;
 
 		case VehicleMountType::Left:
-			SetAnimationFromSlot(*laraItem, ID_KAYAK_LARA_ANIMS, KAYAK_ANIM_MOUNT_LEFT);
+			SetAnimationFromSlot(*laraItem, kayakItem->Roles.RiderAnimationSlot, KAYAK_ANIM_MOUNT_LEFT);
 			break;
 
 		default:
 		case VehicleMountType::Right:
-			SetAnimationFromSlot(*laraItem, ID_KAYAK_LARA_ANIMS, KAYAK_ANIM_MOUNT_RIGHT);
+			SetAnimationFromSlot(*laraItem, kayakItem->Roles.RiderAnimationSlot, KAYAK_ANIM_MOUNT_RIGHT);
 			break;
 		}
 
@@ -205,7 +206,7 @@ namespace TEN::Entities::Vehicles
 		kayak->Flags = 0;
 
 		if (mountType == VehicleMountType::LevelStart)
-			KayakPaddleTake(kayak, laraItem);
+			KayakPaddleTake(kayakItem, laraItem);
 
 		AnimateItem(laraItem);
 	}
@@ -225,10 +226,10 @@ namespace TEN::Entities::Vehicles
 		//	SetupRipple(x, kayakItem->Pose.Position.y, z, -2 - (GetRandomControl() & 1), 0, Objects[ID_KAYAK_PADDLE_TRAIL_SPRITE].meshIndex,TO_RAD(kayakItem->Pose.Orientation.y));
 	}
 
-	void KayakPaddleTake(KayakInfo* kayak, ItemInfo* laraItem)
+	void KayakPaddleTake(ItemInfo* kayakItem, ItemInfo* laraItem)
 	{
-		kayak->Flags |= KAYAK_FLAG_PADDLE_MESH;
-		laraItem->Model.MeshIndex[LM_RHAND] = Objects[ID_KAYAK_LARA_ANIMS].meshIndex + LM_RHAND;
+		GetKayakInfo(kayakItem)->Flags |= KAYAK_FLAG_PADDLE_MESH;
+		laraItem->Model.MeshIndex[LM_RHAND] = Objects[kayakItem->Roles.RiderAnimationSlot].meshIndex + LM_RHAND;
 		laraItem->MeshBits.Clear(KayakLaraLegJoints);
 	}
 
@@ -656,7 +657,7 @@ namespace TEN::Entities::Vehicles
 		if (laraItem->HitPoints <= 0 &&
 			laraItem->Animation.ActiveState != KAYAK_STATE_IDLE_DEATH)
 		{
-			SetAnimationFromSlot(*laraItem, ID_KAYAK_LARA_ANIMS, KAYAK_ANIM_IDLE_DEATH);
+			SetAnimationFromSlot(*laraItem, kayakItem->Roles.RiderAnimationSlot, KAYAK_ANIM_IDLE_DEATH);
 		}
 
 		int frame = laraItem->Animation.FrameNumber;
@@ -946,7 +947,7 @@ namespace TEN::Entities::Vehicles
 		
 		case KAYAK_STATE_MOUNT_LEFT:
 			if (laraItem->Animation.AnimNumber == KAYAK_ANIM_GET_PADDLE && frame == 24 && !(kayak->Flags & KAYAK_FLAG_PADDLE_MESH))
-				KayakPaddleTake(kayak, laraItem);
+				KayakPaddleTake(kayakItem, laraItem);
 			break;
 		
 		case KAYAK_STATE_DISMOUNT:
@@ -1046,11 +1047,11 @@ namespace TEN::Entities::Vehicles
 					item->Status != ITEM_INVISIBLE &&
 					item != laraItem && item != kayakItem)
 				{
-					auto* object = &Objects[item->ObjectNumber];
+					auto* object = &Objects[item->GetBehaviour()];
 
 					if (object->collision &&
-						(item->ObjectNumber == ID_TEETH_SPIKES ||
-							item->ObjectNumber == ID_DARTS &&
+						(item->GetBehaviour() == ID_TEETH_SPIKES ||
+							item->GetBehaviour() == ID_DARTS &&
 							item->Animation.ActiveState != 1))
 					{
 						int x = kayakItem->Pose.Position.x - item->Pose.Position.x;
@@ -1073,19 +1074,17 @@ namespace TEN::Entities::Vehicles
 		}
 	}
 
-	void KayakLaraRapidsDrown(ItemInfo* laraItem)
-	{
-		// Already drowning...
-		if (laraItem->HitPoints == NO_VALUE)
-			return;
+    bool TryDrownInRapids(ItemInfo* laraItem)
+    {
+        auto* lara = GetLaraInfo(laraItem);
+        auto source = GetRapidsAnimationSource(lara->Context.Vehicle);
+        if (source == ID_NO_OBJECT || Objects[source].Animations.size() <= KAYAK_ANIM_OVERBOARD_DEATH)
+            return false;
 
-		auto* lara = GetLaraInfo(laraItem);
+        if (laraItem->HitPoints == NO_VALUE || lara->Control.WaterStatus == WaterStatus::FlyCheat)
+            return true;
 
-		// Prevent engaging in flycheat mode
-		if (lara->Control.WaterStatus == WaterStatus::FlyCheat)
-			return;
-
-		SetAnimationFromSlot(*laraItem, ID_KAYAK_LARA_ANIMS, KAYAK_ANIM_OVERBOARD_DEATH);
+		SetAnimationFromSlot(*laraItem, source, KAYAK_ANIM_OVERBOARD_DEATH);
 		laraItem->Animation.IsAirborne = false;
 		laraItem->Animation.Velocity.z = 0;
 		laraItem->Animation.Velocity.y = 0;
@@ -1097,6 +1096,7 @@ namespace TEN::Entities::Vehicles
 		lara->Control.Weapon.GunType = LaraWeaponType::None;
 		lara->ExtraAnim = 1;
 		lara->HitDirection = -1;
+        return true;
 	}
 
 	void KayakItemControl(short itemNumber)

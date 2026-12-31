@@ -138,9 +138,10 @@ namespace TEN::Entities::Traps
 	static std::vector<int> GetTargetMoveableIds(const ItemInfo& item)
 	{
 		auto movIds = std::vector<int>{};
-		for (const auto& mov : g_Level.Items)
-		{
-			if (mov.ObjectNumber == ID_ELECTRIC_BALL_IMPACT_POINT &&
+        for (int i = 0; i < g_Level.NumItems; i++)
+        {
+            const auto& mov = g_Level.Items[i];
+            if (mov.Index != item.Index && mov.ObjectNumber == item.Roles.ImpactPointSlot && !(mov.Flags & IFLAG_KILLED) &&
 				mov.RoomNumber == item.RoomNumber &&
 				mov.TriggerFlags == item.TriggerFlags)
 			{
@@ -151,22 +152,9 @@ namespace TEN::Entities::Traps
 		return movIds;
 	}
 
-	static Vector3 GetTargetPosition(ItemInfo& item)
-	{
-		if (item.ItemFlags[2] != TargetType::None)
-		{
-			const auto& targetEntity = g_Level.Items[item.ItemFlags[2]];
-			return targetEntity.Pose.Position.ToVector3();
-		}
-
-		// Failsafe.
-		const auto& creature = *GetCreatureInfo(&item);
-		return creature.Target.ToVector3();
-	}
-
 	static int GetTargetItemNumber(const ItemInfo& item)
 	{
-		if (item.ObjectNumber == ID_ELECTRIC_BALL && !Objects[ID_ELECTRIC_BALL_IMPACT_POINT].loaded)
+        if (item.Roles.ImpactPointSlot == ID_NO_OBJECT)
 			return NO_VALUE;
 
 		auto targetList = GetTargetMoveableIds(item);
@@ -426,10 +414,7 @@ namespace TEN::Entities::Traps
 
 		auto& item = g_Level.Items[itemNumber];
 
-		const auto& object = Objects[item.ObjectNumber];
-		const auto& playerItem = *LaraItem;
-
-		static auto targetPos = Vector3i::Zero;
+        auto targetPos = Vector3i::Zero;
 
 		AI_INFO ai;
 		CreatureAIInfo(&item, &ai);
@@ -458,15 +443,18 @@ namespace TEN::Entities::Traps
 			item.ItemFlags[5] = LaraItem->Index;
 		}
 		
-		else if ((item.ObjectNumber == ID_ELECTRIC_BALL &&
-			Objects[ID_ELECTRIC_BALL_IMPACT_POINT].loaded &&
-			item.ItemFlags[2] == TargetType::None))
-		{
-			item.ItemFlags[2] = (short)GetTargetItemNumber(item);
-			targetPos = GetTargetPosition(item);
-		
-			item.ItemFlags[5] = g_Level.Items[item.ItemFlags[2]].Index;
-		}
+		else
+        {
+            int index = item.ItemFlags[5];
+            if (item.ItemFlags[2] == TargetType::None || index < 0 || index >= g_Level.NumItems ||
+                g_Level.Items[index].ObjectNumber != item.Roles.ImpactPointSlot || g_Level.Items[index].Flags & IFLAG_KILLED)
+                index = GetTargetItemNumber(item);
+
+            item.ItemFlags[2] = (index == NO_VALUE) ? TargetType::None : TargetType::Target;
+            item.ItemFlags[5] = (short)index;
+            if (index != NO_VALUE)
+                targetPos = g_Level.Items[index].Pose.Position;
+        }
 
 		if (item.ItemFlags[2] != TargetType::None)
 		{

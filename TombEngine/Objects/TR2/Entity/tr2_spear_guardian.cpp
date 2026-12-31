@@ -132,7 +132,7 @@ namespace TEN::Entities::Creatures::TR2
 		if (useEffect)
 			SpawnSpearGuardianEffect(GetJointPosition(&item, jointIndex).ToVector3(), item.RoomNumber);
 
-		item.Model.MeshIndex[jointIndex] = Objects[ID_SPEAR_GUARDIAN_STATUE].meshIndex + jointIndex;
+		item.Model.MeshIndex[jointIndex] = Objects[item.Roles.StatueSlot].meshIndex + jointIndex;
 	}
 
 	static void MeshSwapJadeToNormal(ItemInfo& item, int jointIndex, bool useEffect = true)
@@ -140,7 +140,7 @@ namespace TEN::Entities::Creatures::TR2
 		if (useEffect)
 			SpawnSpearGuardianEffect(GetJointPosition(&item, jointIndex).ToVector3(), item.RoomNumber);
 
-		item.Model.MeshIndex[jointIndex] = Objects[ID_SPEAR_GUARDIAN].meshIndex + jointIndex;
+		item.Model.MeshIndex[jointIndex] = item.Model.BaseMesh + jointIndex;
 	}
 
 	static bool DoSpearGuardianMeshSwap(ItemInfo& item)

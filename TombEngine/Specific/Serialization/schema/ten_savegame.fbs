@@ -136,6 +136,7 @@ table Item {
 	properties: PropertyMapData;
 	lua_callbacks: [ItemCallback];
 	offset_blend: OffsetBlendData;
+    behaviour_id: int32 = -1;
 }
 
 table FXInfo {

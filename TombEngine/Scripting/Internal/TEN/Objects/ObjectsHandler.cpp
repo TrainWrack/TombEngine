@@ -1,6 +1,7 @@
 #include "framework.h"
 #include "Scripting/Internal/TEN/Objects/ObjectsHandler.h"
 
+#include "Game/Behaviour.h"
 #include "Game/collision/collide_item.h"
 #include "Game/collision/collide_room.h"
 #include "Game/Lara/lara.h"
@@ -212,6 +213,11 @@ ObjectsHandler::ObjectsHandler(sol::state* lua, sol::table& parent) :
 	@tparam any value The value of any given type: nil, bool, float, string, @{Vec2}, @{Vec3}, @{Color}, @{Rotation}, @{Time}.
 	*/
 	_table_objects.set_function(ScriptReserved_SetMoveableProperty, &ObjectsHandler::SetMoveableProperty, this);
+    _table_objects.set_function("_SetCompiledProperty", [](int scope, int index, const std::string& name, const sol::object& value)
+    {
+        if (auto property = PropertyValueFromLua(value))
+            GetProfile(scope, index).Set(name, *property);
+    });
 
 	/***
 	Get a global property for a static slot ID.

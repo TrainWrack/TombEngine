@@ -1,74 +1,67 @@
 #include "framework.h"
-#include "tr5_highobject.h"
+#include "Objects/TR5/Object/tr5_highobject.h"
+
 #include "Game/items.h"
-#include "Specific/level.h"
 #include "Game/room.h"
-#include "Sound/sound.h"
+#include "Game/StructuralRoles.h"
 #include "Objects/objectslist.h"
+#include "Sound/sound.h"
+#include "Specific/level.h"
+
+static bool FindHighObjectLinks(ItemInfo& item, bool initialize)
+{
+    auto& pulley = item.ItemFlags[2];
+    auto& trigger = item.ItemFlags[3];
+    auto& pickup = item.ItemFlags[4];
+    pulley = pickup = NO_VALUE;
+    trigger = (short)FindPlacedPart(item, item.Roles.TriggererSlot, "TriggererSlot", 111);
+    int marker = FindPlacedPart(item, item.Roles.TriggererSlot, "TriggererSlot", 112);
+    if (trigger == NO_VALUE || marker == NO_VALUE)
+        return false;
+
+    const auto& position = g_Level.Items[marker].Pose.Position;
+    for (int i = 0; i < g_Level.NumItems; i++)
+    {
+        auto& part = g_Level.Items[i];
+        if (part.ObjectNumber == ID_PUZZLE_ITEM4_COMBO2)
+            pickup = (short)i;
+
+        if (part.ObjectNumber == item.Roles.PulleySlot && part.Pose.Position == position && pulley == NO_VALUE)
+            pulley = (short)i;
+    }
+
+    if (pulley == NO_VALUE || pickup == NO_VALUE)
+        return false;
+
+    if (initialize)
+        g_Level.Items[pickup].Pose.Position.y = item.Pose.Position.y - 512;
+
+    return true;
+}
 
 void InitializeHighObject1(short itemNumber)
 {
-	int x = 0;
-	int y = 0;
-	int z = 0;
+    auto& item = g_Level.Items[itemNumber];
+    if (!FindHighObjectLinks(item, true))
+        TENLog(fmt::format("High object {}: missing TriggererSlot {} (OCB 111/112), PulleySlot {} or puzzle pickup.",
+            itemNumber, (int)item.Roles.TriggererSlot, (int)item.Roles.PulleySlot), LogLevel::Warning);
+}
 
-	auto* item = &g_Level.Items[itemNumber];
-
-	for (int i = 0; i < g_Level.NumItems; i++)
-	{
-		auto* currentItem = &g_Level.Items[i];
-
-		if (currentItem->ObjectNumber != ID_TRIGGER_TRIGGERER)
-		{
-			if (currentItem->ObjectNumber == ID_PUZZLE_ITEM4_COMBO2)
-			{
-				item->ItemFlags[3] |= (i * 256);
-				currentItem->Pose.Position.y = item->Pose.Position.y - 512;
-				continue;
-			}
-		}
-
-		if (currentItem->TriggerFlags == 111)
-		{
-			item->ItemFlags[3] |= i;
-			continue;
-		}
-
-		if (currentItem->TriggerFlags != 112)
-		{
-			if (currentItem->ObjectNumber == ID_PUZZLE_ITEM4_COMBO2)
-			{
-				item->ItemFlags[3] |= (i * 256);
-				currentItem->Pose.Position.y = item->Pose.Position.y - 512;
-				continue;
-			}
-		}
-		else
-		{
-			x = currentItem->Pose.Position.x;
-			y = currentItem->Pose.Position.y;
-			z = currentItem->Pose.Position.z;
-		}
-	}
-
-	for (int i = 0; i < g_Level.NumItems; i++)
-	{
-		auto* currentItem = &g_Level.Items[i];
-
-		if (currentItem->ObjectNumber == ID_PULLEY &&
-			currentItem->Pose.Position.x == x &&
-			currentItem->Pose.Position.y == y &&
-			currentItem->Pose.Position.z == z)
-		{
-			item->ItemFlags[2] |= i;
-			break;
-		}
-	}
+static bool HasHighObjectLinks(ItemInfo& item)
+{
+    int pulley = item.ItemFlags[2];
+    int trigger = item.ItemFlags[3];
+    int pickup = item.ItemFlags[4];
+    return pulley >= 0 && pulley < g_Level.NumItems && g_Level.Items[pulley].ObjectNumber == item.Roles.PulleySlot &&
+        trigger >= 0 && trigger < g_Level.NumItems && g_Level.Items[trigger].ObjectNumber == item.Roles.TriggererSlot &&
+        pickup >= 0 && pickup < g_Level.NumItems && g_Level.Items[pickup].ObjectNumber == ID_PUZZLE_ITEM4_COMBO2;
 }
 
 void ControlHighObject1(short itemNumber)
 {
-	auto* item = &g_Level.Items[itemNumber];
+    auto* item = &g_Level.Items[itemNumber];
+    if (!HasHighObjectLinks(*item) && !FindHighObjectLinks(*item, false))
+        return;
 
 	if (!TriggerActive(item))
 	{
@@ -78,7 +71,7 @@ void ControlHighObject1(short itemNumber)
 
 			if (!item->ItemFlags[1])
 			{
-				auto* targetItem = &g_Level.Items[item->ItemFlags[3] & 0xFF];
+                auto* targetItem = &g_Level.Items[item->ItemFlags[3]];
 				targetItem->Flags = (item->Flags & 0xC1FF) | 0x20;
 
 				item->ItemFlags[0] = 6;
@@ -111,14 +104,14 @@ void ControlHighObject1(short itemNumber)
 
 				item->Pose.Position.y += 8;
 
-				auto* targetItem = &g_Level.Items[(item->ItemFlags[3] / 256) & 0xFF];
+                auto* targetItem = &g_Level.Items[item->ItemFlags[4]];
 				targetItem->Flags |= TRIGGERED;
 				targetItem->Pose.Position.y = item->Pose.Position.y - 560;
 			}
 
 			if (item->ItemFlags[1] < -60)
 			{
-				auto* targetItem = &g_Level.Items[item->ItemFlags[2] & 0xFF];
+                auto* targetItem = &g_Level.Items[item->ItemFlags[2]];
 				targetItem->ItemFlags[1] = 0;
 				targetItem->Flags |= TRIGGERED;
 
@@ -141,7 +134,7 @@ void ControlHighObject1(short itemNumber)
 			item->ItemFlags[1] = 0;
 		}
 		else if (item->ItemFlags[0] == 5 && !item->ItemFlags[1] &&
-			g_Level.Items[(item->ItemFlags[3] / 256) & 0xFF].Flags < 0)
+            g_Level.Items[item->ItemFlags[4]].Flags < 0)
 		{
 			DoFlipMap(3);
 			FlipMap[3] ^= CODE_BITS;
@@ -160,7 +153,7 @@ void ControlHighObject1(short itemNumber)
 				item->ItemFlags[1] = 30 * item->TriggerFlags;
 				item->ItemFlags[0] = 4;
 
-				short targetItemNumber = item->ItemFlags[3] & 0xFF;
+                short targetItemNumber = item->ItemFlags[3];
 				auto* targetItem = &g_Level.Items[targetItemNumber];
 
 				AddActiveItem(targetItemNumber);
@@ -168,7 +161,7 @@ void ControlHighObject1(short itemNumber)
 				targetItem->Flags |= 0x3E20u;
 				targetItem->Status = ITEM_ACTIVE;
 
-				targetItemNumber = item->ItemFlags[2] & 0xFF;
+                targetItemNumber = item->ItemFlags[2];
 				targetItem = &g_Level.Items[targetItemNumber];
 
 				targetItem->ItemFlags[1] = 1;
@@ -201,7 +194,7 @@ void ControlHighObject1(short itemNumber)
 		item->ItemFlags[1] += 16;
 		item->Pose.Position.y -= 16;
 
-		short targetItemNumber = (item->ItemFlags[3] / 256) & 0xFF;
+        short targetItemNumber = item->ItemFlags[4];
 		auto* targetItem = &g_Level.Items[targetItemNumber];
 		targetItem->Flags |= TRIGGERED;
 		targetItem->Pose.Position.y = item->Pose.Position.y - 560;

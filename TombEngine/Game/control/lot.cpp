@@ -161,7 +161,7 @@ void DisableEntityAI(short itemNumber)
 void InitializeSlot(short itemNumber, bool makeTarget)
 {
 	auto* item = &g_Level.Items[itemNumber];
-	auto* object = &Objects[item->ObjectNumber];
+	auto* object = &Objects[item->GetBehaviour()];
 	item->Data = CreatureInfo();
 	auto* creature = GetCreatureInfo(item);
 	creature->Enemy.Initialize(creature);
@@ -255,11 +255,11 @@ void InitializeSlot(short itemNumber, bool makeTarget)
 			creature->LOT.Zone = ZoneType::Amphibious;
 
 			// Different swim speeds per creature type.
-			if (item->ObjectNumber == ID_CROCODILE)
+			if (item->GetBehaviour() == ID_CROCODILE)
 			{
 				creature->LOT.Fly = DEFAULT_SWIM_UPDOWN_SPEED / 2; // Slower swimmer.
 			}
-			else if (item->ObjectNumber == ID_BIG_RAT)
+			else if (item->GetBehaviour() == ID_BIG_RAT)
 			{
 				creature->LOT.Fly = NO_FLYING; // Surface swimmer only, can't dive.
 			}
@@ -386,15 +386,15 @@ void TargetNearestEntity(ItemInfo& item, const std::vector<GAME_OBJECT_ID>& keyO
 		auto& targetItem = g_Level.Items[creatureIndex];
 
 		// Don't target same object type.
-		if (item.ObjectNumber == targetItem.ObjectNumber)
+		if (item.GetBehaviour() == targetItem.GetBehaviour())
 			continue;
 
 		// Ignore or specifically target key object IDs.
-		if (!keyObjectIds.empty() && (ignoreKeyObjectIds ? Contains(keyObjectIds, targetItem.ObjectNumber) : !Contains(keyObjectIds, targetItem.ObjectNumber)))
+		if (!keyObjectIds.empty() && (ignoreKeyObjectIds ? Contains(keyObjectIds, targetItem.GetBehaviour()) : !Contains(keyObjectIds, targetItem.GetBehaviour())))
 			continue;
 
 		// Ignore undead enemies (can't be damaged normally).
-		if (Objects[targetItem.ObjectNumber].damageType != DamageMode::Any)
+		if (targetItem.GetDamageMode() != DamageMode::Any)
 			continue;
 
 		if (&targetItem != &item && targetItem.HitPoints > 0 && targetItem.Status != ITEM_INVISIBLE)
@@ -498,7 +498,7 @@ void CreateZone(ItemInfo* item)
 {
 	auto* creature = GetCreatureInfo(item);
 	auto* room = &g_Level.Rooms[item->RoomNumber];
-	auto& object = Objects[item->ObjectNumber];
+	auto& object = Objects[item->GetBehaviour()];
 
 	// Determine which box the creature is currently standing on.
 	// This uses the sector grid within the room to find the pathfinding box ID.

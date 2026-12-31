@@ -35,13 +35,8 @@ void InitializeLittleBats(short itemNumber)
 	else if (item->Pose.Orientation.y == ANGLE(90.0f))
 		item->Pose.Position.x += CLICK(2);
 
-	if (Objects[ID_BATS_EMITTER].loaded)
-	{
-		for (auto& bat : Bats)
-			bat = {};
-	}
-
-	//LOWORD(item) = sub_402F27(ebx0, Bats, 0, 1920);
+    for (auto& bat : Bats)
+        bat = {};
 }
 
 void LittleBatsControl(short itemNumber)
@@ -103,6 +98,7 @@ void TriggerLittleBat(ItemInfo* item)
 		bat->Pose.Position.y = item->Pose.Position.y;
 		bat->Pose.Position.z = item->Pose.Position.z;
 		bat->Pose.Orientation.y = (GetRandomControl() & 0x7FF) + item->Pose.Orientation.y + -ANGLE(180.0f) - 1024;
+		bat->SourceSlot = item->ObjectNumber;
 		bat->On = true;
 		bat->Flags = 0;
 		bat->Pose.Orientation.x = (GetRandomControl() & 0x3FF) - 512;
@@ -114,9 +110,6 @@ void TriggerLittleBat(ItemInfo* item)
 
 void UpdateBats()
 {
-	if (!Objects[ID_BATS_EMITTER].loaded)
-		return;
-
 	int minDistance = INT_MAX;
 	int minIndex = NO_VALUE;
 

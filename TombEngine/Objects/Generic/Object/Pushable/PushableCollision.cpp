@@ -134,7 +134,7 @@ namespace TEN::Entities::Generic
 
 		for (const auto* itemPtr : collObjects.Items)
 		{
-			const auto& object = Objects[itemPtr->ObjectNumber];
+			const auto& object = Objects[itemPtr->GetBehaviour()];
 
 			if (object.isPickup)
 				continue;
@@ -205,7 +205,7 @@ namespace TEN::Entities::Generic
 
 		for (const auto* itemPtr : collObjects.Items)
 		{
-			const auto& object = Objects[itemPtr->ObjectNumber];
+			const auto& object = Objects[itemPtr->GetBehaviour()];
 
 			if (itemPtr->Index == pushableItem.Index)
 				continue;

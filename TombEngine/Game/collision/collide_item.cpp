@@ -135,7 +135,7 @@ CollidedObjectData GetCollidedObjects(ItemInfo& collidingItem, bool onlyVisible,
 			for (int itemNumber : neighborRoom.itemNumbers)
 			{
 				auto& item = g_Level.Items[itemNumber];
-				const auto& object = Objects[item.ObjectNumber];
+				const auto& object = Objects[item.GetBehaviour()];
 
 				// Ignore player (if applicable).
 				if (ignorePlayer && item.IsLara())
@@ -154,7 +154,7 @@ CollidedObjectData GetCollidedObjects(ItemInfo& collidingItem, bool onlyVisible,
 					continue;
 
 				// HACK: Ignore UPV and big gun.
-				if ((item.ObjectNumber == ID_UPV || item.ObjectNumber == ID_BIGGUN) && item.HitPoints == 1)
+				if ((item.GetBehaviour() == ID_UPV || item.GetBehaviour() == ID_BIGGUN) && item.HitPoints == 1)
 					continue;
 
 				// Test rough distance to discard objects more than 6 blocks away.
@@ -278,7 +278,7 @@ void TestForObjectOnLedge(ItemInfo* item, CollisionInfo* coll)
 			for (int itemNumber : g_Level.Rooms[roomNumber].itemNumbers)
 			{
 				auto* item2 = &g_Level.Items[itemNumber];
-				auto* object = &Objects[item2->ObjectNumber];
+				auto* object = &Objects[item2->GetBehaviour()];
 
 				if (object->isPickup || object->collision == nullptr || !item2->Collidable || item2->Status == ITEM_INVISIBLE)
 					continue;
@@ -359,7 +359,7 @@ bool TestMovingTrapCollision(ItemInfo& item, bool shatterStatics, bool killEnemi
 			continue;
 
 		// Pickups are also not processed.
-		const auto& object = Objects[collidingItem->ObjectNumber];
+		const auto& object = Objects[collidingItem->GetBehaviour()];
 		if (object.isPickup)
 			continue;
 
@@ -371,7 +371,7 @@ bool TestMovingTrapCollision(ItemInfo& item, bool shatterStatics, bool killEnemi
 		if (!killEnemies || collidingItem->HitPoints <= 0 || collidingItem->HitPoints == NOT_TARGETABLE)
 			continue;
 
-		switch (object.damageType)
+		switch (collidingItem->GetDamageMode())
 		{
 		case DamageMode::Any:
 			// Normal enemies are killed by the vehicle.
@@ -478,7 +478,7 @@ bool MoveLaraPosition(const Vector3i& offset, ItemInfo* item, ItemInfo* laraItem
 	auto pos = Vector3::Transform(offset.ToVector3(), rotMatrix);
 	auto target = Pose(item->Pose.Position + Vector3i(pos.x, offset.y, pos.z), item->Pose.Orientation);
 
-	if (!Objects[item->ObjectNumber].isPickup || lara->Control.WaterStatus == WaterStatus::Underwater)
+	if (!Objects[item->GetBehaviour()].isPickup || lara->Control.WaterStatus == WaterStatus::Underwater)
 	{
 		return Move3DPosTo3DPos(laraItem, laraItem->Pose, target, LARA_ALIGN_VELOCITY, ANGLE(2.0f));
 	}
@@ -699,7 +699,7 @@ bool ItemPushItem(ItemInfo* item0, ItemInfo* item1, CollisionInfo* coll, bool en
 {
 	constexpr auto SOFT_PUSH_LERP_ALPHA = 0.25f;
 
-	const auto& object = Objects[item0->ObjectNumber];
+	const auto& object = Objects[item0->GetBehaviour()];
 
 	auto deltaPos = item1->Pose.Position - item0->Pose.Position;
 
@@ -1665,7 +1665,7 @@ void DoObjectCollision(ItemInfo* item, CollisionInfo* coll)
 			return;
 	}
 
-	if (Objects[item->ObjectNumber].intelligent)
+	if (Objects[item->GetBehaviour()].intelligent)
 		return;
 
 	const auto& room = g_Level.Rooms[item->RoomNumber];
@@ -1686,7 +1686,7 @@ void DoObjectCollision(ItemInfo* item, CollisionInfo* coll)
 			if (!(linkItem.Collidable && linkItem.Status != ITEM_INVISIBLE))
 				continue;
 
-			const auto& object = Objects[linkItem.ObjectNumber];
+			const auto& object = Objects[linkItem.GetBehaviour()];
 
 			if (object.collision == nullptr)
 				continue;
@@ -1735,7 +1735,7 @@ void DoObjectCollision(ItemInfo* item, CollisionInfo* coll)
 					}
 					else
 					{
-						switch (object.damageType)
+						switch (linkItem.GetDamageMode())
 						{
 						case DamageMode::None:
 							// Undead enemies push the vehicle.
@@ -1825,7 +1825,7 @@ void AIPickupCollision(short itemNumber, ItemInfo* laraItem, CollisionInfo* coll
 {
 	auto* item = &g_Level.Items[itemNumber];
 
-	if (item->ObjectNumber == ID_SHOOT_SWITCH1 && !(item->MeshBits & 1))
+	if (item->GetBehaviour() == ID_SHOOT_SWITCH1 && !(item->MeshBits & 1))
 		item->Status = ITEM_INVISIBLE;
 }
 

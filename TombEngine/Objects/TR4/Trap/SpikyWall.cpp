@@ -59,13 +59,13 @@ namespace TEN::Entities::Traps
 		{
 			for (auto* itemPtr : collObjects.Items)
 			{
-				const auto& object = Objects[itemPtr->ObjectNumber];
+				const auto& object = Objects[itemPtr->GetBehaviour()];
 
 				if (object.intelligent)
 				{
 					itemPtr->HitPoints = 0;
 				}
-				else if (itemPtr->ObjectNumber == ID_SPIKY_WALL && !item.ItemFlags[1])
+				else if (itemPtr->GetBehaviour() == ID_SPIKY_WALL && !item.ItemFlags[1])
 				{
 					itemPtr->TriggerFlags = 0;
 
@@ -126,7 +126,7 @@ namespace TEN::Entities::Traps
 	{
 		auto& item = g_Level.Items[itemNumber];
 
-		if (item.ObjectNumber != ID_SPIKY_WALL)
+		if (item.GetBehaviour() != ID_SPIKY_WALL)
 			return;
 
 		// Collide with objects.

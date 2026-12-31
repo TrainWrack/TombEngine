@@ -9,48 +9,6 @@
 #include "Objects/Generic/Object/Pushable/PushableObject.h"
 #include "Specific/level.h"
 
-void AssignObjectMeshSwap(ObjectInfo& object, int requiredMeshSwap, const std::string& baseName, const std::string& requiredName)
-{
-	if (Objects[requiredMeshSwap].loaded)
-	{
-		object.meshSwapSlot = requiredMeshSwap;
-	}
-	else
-	{
-		TENLog("Slot " + requiredName + " not loaded. Meshswap issues with " + baseName + " may result in incorrect behaviour.", LogLevel::Warning);
-	}
-}
-
-bool AssignObjectAnimations(ObjectInfo& object, int requiredObjectID, const std::string& baseName, const std::string& requiredName)
-{
-	// Check if object has at least 1 animation with more than 1 frame.
-	const auto& anim = GetAnimData(object, 0);
-	if (anim.Frames.size() > 1)
-		return true;
-
-	// Use slot if loaded.
-	const auto& requiredObject = Objects[requiredObjectID];
-	if (requiredObject.loaded)
-	{
-		// Check if required object has more than 1 animation.
-		if (requiredObject.Animations.size() > 1)
-		{
-			object.Animations = requiredObject.Animations;
-			return true;
-		}
-		else
-		{
-			TENLog("Slot " + requiredName + " has no animation data. " + baseName + " will have no animations.", LogLevel::Warning);
-		}
-	}
-	else
-	{
-		TENLog("Slot " + requiredName + " not loaded. " + baseName + " will have no animations.", LogLevel::Warning);
-	}
-
-	return false;
-}
-
 bool CheckIfSlotExists(GAME_OBJECT_ID requiredObj, const std::string& baseName)
 {
 	if (!Objects[requiredObj].loaded)
@@ -66,7 +24,7 @@ bool CheckIfSlotExists(GAME_OBJECT_ID requiredObj, const std::string& baseName)
 void InitSmashObject(ObjectInfo* object, int objectNumber)
 {
 	object = &Objects[objectNumber];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeSmashObject;
 		object->collision = ObjectCollision;
@@ -78,7 +36,7 @@ void InitSmashObject(ObjectInfo* object, int objectNumber)
 void InitKeyHole(ObjectInfo* object, int objectNumber)
 {
 	object = &Objects[objectNumber];
-	if (object->loaded)
+
 	{
 		object->collision = KeyHoleCollision;
 		object->SetHitEffect(true);
@@ -88,7 +46,7 @@ void InitKeyHole(ObjectInfo* object, int objectNumber)
 void InitPuzzleHole(ObjectInfo* object, int objectNumber)
 {
 	object = &Objects[objectNumber];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializePuzzleHole;
 		object->collision = PuzzleHoleCollision;
@@ -101,7 +59,7 @@ void InitPuzzleHole(ObjectInfo* object, int objectNumber)
 void InitPuzzleDone(ObjectInfo* object, int objectNumber)
 {
 	object = &Objects[objectNumber];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializePuzzleDone;
 		object->collision = PuzzleDoneCollision;
@@ -113,7 +71,7 @@ void InitPuzzleDone(ObjectInfo* object, int objectNumber)
 void InitAnimating(ObjectInfo* object, int objectNumber)
 {
 	object = &Objects[objectNumber];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeAnimating;
 		object->control = AnimatingControl;
@@ -125,7 +83,7 @@ void InitAnimating(ObjectInfo* object, int objectNumber)
 void InitPickup(ObjectInfo* object, int objectNumber)
 {
 	object = &Objects[objectNumber];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializePickup;
 		object->collision = PickupCollision;
@@ -138,7 +96,7 @@ void InitPickup(ObjectInfo* object, int objectNumber)
 void InitPickup(ObjectInfo* object, int objectNumber, std::function<ControlFunction> func)
 {
 	object = &Objects[objectNumber];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializePickup;
 		object->collision = PickupCollision;
@@ -151,7 +109,7 @@ void InitPickup(ObjectInfo* object, int objectNumber, std::function<ControlFunct
 void InitFlare(ObjectInfo* object, int objectNumber)
 {
 	object = &Objects[objectNumber];
-	if (object->loaded)
+
 	{
 		object->collision = PickupCollision;
 		object->control = FlareControl;
@@ -163,7 +121,7 @@ void InitFlare(ObjectInfo* object, int objectNumber)
 void InitProjectile(ObjectInfo* object, std::function<InitFunction> func, int objectNumber, bool noLoad)
 {
 	object = &Objects[objectNumber];
-	if (object->loaded || noLoad)
+
 	{
 		object->Initialize = nullptr;
 		object->collision = nullptr;
@@ -174,7 +132,7 @@ void InitProjectile(ObjectInfo* object, std::function<InitFunction> func, int ob
 void InitSearchObject(ObjectInfo* object, int objectNumber)
 {
 	object = &Objects[objectNumber];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializeSearchObject;
 		object->collision = SearchObjectCollision;
@@ -185,7 +143,7 @@ void InitSearchObject(ObjectInfo* object, int objectNumber)
 void InitPushableObject(ObjectInfo* object, int objectNumber)
 {
 	object = &Objects[objectNumber];
-	if (object->loaded)
+
 	{
 		object->Initialize = InitializePushableBlock;
 		object->control = ControlPushableBlock;

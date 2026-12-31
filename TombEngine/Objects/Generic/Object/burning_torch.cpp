@@ -299,7 +299,7 @@ namespace TEN::Entities::Generic
 			LaraCollision.Setup.EnableObjectPush = true;
 			if (!collObjects.Items.empty())
 			{
-				const auto& object = Objects[collObjects.Items.front()->ObjectNumber];
+				const auto& object = Objects[collObjects.Items.front()->GetBehaviour()];
 
 				if (!object.intelligent &&
 					!collObjects.Items.front()->IsLara())

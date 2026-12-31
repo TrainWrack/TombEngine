@@ -119,7 +119,7 @@ namespace TEN::Entities::Traps
 					for (int i = 0; i < g_Level.NumItems; i++)
 					{
 						auto& target = g_Level.Items[i];
-						if (target.ObjectNumber != ID_OBELISK)
+                        if (target.ObjectNumber != item.Roles.ObeliskSlot)
 							continue;
 
 						const auto ocb = target.TriggerFlags;
@@ -148,8 +148,8 @@ namespace TEN::Entities::Traps
 					{
 						auto* targetItem = &g_Level.Items[targetItemNumber];
 
-						if ((targetItem->ObjectNumber >= ID_PUSHABLE_OBJECT1 && targetItem->ObjectNumber <= ID_PUSHABLE_OBJECT10) ||
-							(targetItem->ObjectNumber >= ID_PUSHABLE_OBJECT_CLIMBABLE1 && targetItem->ObjectNumber <= ID_PUSHABLE_OBJECT_CLIMBABLE10))
+						if ((targetItem->GetBehaviour() >= ID_PUSHABLE_OBJECT1 && targetItem->GetBehaviour() <= ID_PUSHABLE_OBJECT10) ||
+							(targetItem->GetBehaviour() >= ID_PUSHABLE_OBJECT_CLIMBABLE1 && targetItem->GetBehaviour() <= ID_PUSHABLE_OBJECT_CLIMBABLE10))
 						{
 							if (item.Pose.Position.x == targetItem->Pose.Position.x &&
 								item.Pose.Position.z == targetItem->Pose.Position.z)

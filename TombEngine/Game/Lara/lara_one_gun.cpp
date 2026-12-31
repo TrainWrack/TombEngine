@@ -1656,11 +1656,11 @@ void HandleProjectile(ItemInfo& projectile, ItemInfo& emitter, const Vector3i& p
 			if (TEN::Utils::Contains(affectedObjects, itemPtr->Index))
 				continue;
 
-			const auto& currentObject = Objects[itemPtr->ObjectNumber];
+			const auto& currentObject = Objects[itemPtr->GetBehaviour()];
 
 			if ((currentObject.intelligent && currentObject.collision && itemPtr->Status == ITEM_ACTIVE) ||
 				itemPtr->IsLara() ||
-				(itemPtr->Flags & IFLAG_SWITCH_ONESHOT && Objects[itemPtr->ObjectNumber].explodableMeshbits))
+				(itemPtr->Flags & IFLAG_SWITCH_ONESHOT && Objects[itemPtr->GetBehaviour()].explodableMeshbits))
 			{
 				// If we collide with emitter, and there are no other objects around, 
 				// don't process further in early launch stages.
@@ -1684,10 +1684,10 @@ void HandleProjectile(ItemInfo& projectile, ItemInfo& emitter, const Vector3i& p
 				if (isExplosive)
 				{
 					doExplosion = isExplosive;
-					if (type != ProjectileType::FlashGrenade && currentObject.damageType != DamageMode::None)
+					if (type != ProjectileType::FlashGrenade && itemPtr->GetDamageMode() != DamageMode::None)
 						DoExplosiveDamage(emitter, *itemPtr, projectile, damage);
 				}
-				else if (currentObject.damageType == DamageMode::Any)
+				else if (itemPtr->GetDamageMode() == DamageMode::Any)
 				{
 					auto hitPoint = GameVector(GameBoundingBox(itemPtr).GetCenter() + itemPtr->Pose.Position.ToVector3(), itemPtr->RoomNumber);
 
@@ -1707,14 +1707,14 @@ void HandleProjectile(ItemInfo& projectile, ItemInfo& emitter, const Vector3i& p
 					}
 				}
 			}
-			else if (itemPtr->ObjectNumber >= ID_SHOOT_SWITCH1 && itemPtr->ObjectNumber <= ID_SHOOT_SWITCH4 ||
-			         itemPtr->ObjectNumber == ID_FUSEBOX_SWITCH)
+			else if (itemPtr->GetBehaviour() >= ID_SHOOT_SWITCH1 && itemPtr->GetBehaviour() <= ID_SHOOT_SWITCH4 ||
+			         itemPtr->GetBehaviour() == ID_FUSEBOX_SWITCH)
 			{
 				doShatter = hasHit = true;
 				doExplosion = isExplosive;
 				ProcessShootSwitch(itemPtr);
 			}
-			else if (itemPtr->ObjectNumber >= ID_SMASH_OBJECT1 && itemPtr->ObjectNumber <= ID_SMASH_OBJECT8)
+			else if (itemPtr->GetBehaviour() >= ID_SMASH_OBJECT1 && itemPtr->GetBehaviour() <= ID_SMASH_OBJECT8)
 			{
 				doShatter = hasHit = true;
 				doExplosion = isExplosive;

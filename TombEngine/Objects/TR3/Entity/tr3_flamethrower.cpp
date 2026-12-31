@@ -290,7 +290,7 @@ namespace TEN::Entities::Creatures::TR3
 				else
 				{
 					ThrowFire(itemNumber, FlamethrowerBite, Vector3i(0, (Random::GenerateInt() & 63) + 12, 0));
-					if (enemy && enemy->ObjectNumber == ID_SEAL_MUTANT)
+					if (enemy && enemy->GetBehaviour() == ID_SEAL_MUTANT)
 						enemy->ItemFlags[0]++;
 				}
 
@@ -322,7 +322,7 @@ namespace TEN::Entities::Creatures::TR3
 				else
 				{
 					ThrowFire(itemNumber, FlamethrowerBite, Vector3i(0, (GetRandomControl() & 63) + 12, 0));
-					if (enemy && enemy->ObjectNumber == ID_SEAL_MUTANT)
+					if (enemy && enemy->GetBehaviour() == ID_SEAL_MUTANT)
 						enemy->ItemFlags[0]++;
 				}
 

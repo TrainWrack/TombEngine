@@ -266,7 +266,7 @@ namespace TEN::Entities::Traps
 		effectBounds.Y1 = item.Pose.Position.y + bounds.Y1;
 		effectBounds.Y2 = item.Pose.Position.y + bounds.Y2;
 
-		if (item.ObjectNumber != ID_PROPELLER_V) // TODO: check this ID
+		if (item.GetBehaviour() != ID_PROPELLER_V) // TODO: check this ID
 		{
 			if (item.Pose.Orientation.y != -ANGLE(180.0f))
 			{

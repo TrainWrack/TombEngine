@@ -227,7 +227,7 @@ namespace TEN::Entities::TR4
 				auto orient = Geometry::GetOrientToPoint(origin.ToVector3(), target.ToVector3());
 
 				auto pose = Pose(origin, orient);
-				if (item->ObjectNumber == ID_DEMIGOD3)
+				if (item->GetBehaviour() == ID_DEMIGOD3)
 					TriggerDemigodMissile(pose, item->RoomNumber, 3);
 				else
 					TriggerDemigodMissile(pose, item->RoomNumber, 5);
@@ -242,7 +242,7 @@ namespace TEN::Entities::TR4
 				auto orient = Geometry::GetOrientToPoint(pos1.ToVector3(), pos2.ToVector3());
 
 				auto pose = Pose(pos1, orient);
-				if (item->ObjectNumber == ID_DEMIGOD3)
+				if (item->GetBehaviour() == ID_DEMIGOD3)
 					TriggerDemigodMissile(pose, item->RoomNumber, 3);
 				else
 					TriggerDemigodMissile(pose, item->RoomNumber, 5);
@@ -339,7 +339,7 @@ namespace TEN::Entities::TR4
 			g_Level.Items[someItemNumber].Status == ITEM_ACTIVE &&
 			g_Level.Items[someItemNumber].Active)
 		{
-			item->HitPoints = Objects[item->ObjectNumber].HitPoints;
+			item->HitPoints = item->GetStartingHP();
 			return;
 		}
 
@@ -442,7 +442,7 @@ namespace TEN::Entities::TR4
 				if (AI.ahead)
 					joint1 = -AI.xAngle;
 
-				if (item->ObjectNumber == ID_DEMIGOD1)
+				if (item->GetBehaviour() == ID_DEMIGOD1)
 				{
 					if (AI.distance >= DEMIGOD1_WALK_RANGE)
 					{
@@ -471,7 +471,7 @@ namespace TEN::Entities::TR4
 					{
 						creature->Flags = 1;
 
-						if (item->ObjectNumber == ID_DEMIGOD2)
+						if (item->GetBehaviour() == ID_DEMIGOD2)
 							item->Animation.TargetState = DEMIGOD2_STATE_AIM;
 						else
 							item->Animation.TargetState = DEMIGOD3_STATE_AIM;
@@ -479,7 +479,7 @@ namespace TEN::Entities::TR4
 						break;
 					}
 
-					if (item->ObjectNumber == ID_DEMIGOD3)
+					if (item->GetBehaviour() == ID_DEMIGOD3)
 					{
 						if (AI.distance <= DEMIGOD_IDLE_RANGE ||
 							AI.distance >= DEMIGOD3_RADIAL_PROJECTILE_ATTACK_RANGE)
@@ -496,7 +496,7 @@ namespace TEN::Entities::TR4
 					}
 				}
 
-				if (AI.distance > DEMIGOD_WALK_RANGE && item->ObjectNumber == ID_DEMIGOD2)
+				if (AI.distance > DEMIGOD_WALK_RANGE && item->GetBehaviour() == ID_DEMIGOD2)
 					item->Animation.TargetState = DEMIGOD2_STATE_RADIAL_AIM;
 				else
 					item->Animation.TargetState = DEMIGOD_STATE_WALK_FORWARD;
@@ -512,7 +512,7 @@ namespace TEN::Entities::TR4
 					break;
 				}
 
-				if (item->ObjectNumber == ID_DEMIGOD1)
+				if (item->GetBehaviour() == ID_DEMIGOD1)
 				{
 					if (AI.distance < DEMIGOD1_WALK_RANGE)
 					{
@@ -531,7 +531,7 @@ namespace TEN::Entities::TR4
 
 				if (AI.distance > DEMIGOD_WALK_RANGE)
 				{
-					if (item->ObjectNumber == ID_DEMIGOD2)
+					if (item->GetBehaviour() == ID_DEMIGOD2)
 						item->Animation.TargetState = DEMIGOD2_STATE_RADIAL_PROJECTILE_ATTACK;
 					else
 						item->Animation.TargetState = DEMIGOD_STATE_RUN_FORWARD;
@@ -548,7 +548,7 @@ namespace TEN::Entities::TR4
 					break;
 				}
 
-				if (item->ObjectNumber == ID_DEMIGOD1)
+				if (item->GetBehaviour() == ID_DEMIGOD1)
 				{
 					if (AI.distance < DEMIGOD1_WALK_RANGE)
 					{
@@ -558,7 +558,7 @@ namespace TEN::Entities::TR4
 				}
 				else
 				{
-					if (Targetable(item, &AI) || item->ObjectNumber == ID_DEMIGOD3 && AI.distance > DEMIGOD_IDLE_RANGE)
+					if (Targetable(item, &AI) || item->GetBehaviour() == ID_DEMIGOD3 && AI.distance > DEMIGOD_IDLE_RANGE)
 					{
 						item->Animation.TargetState = DEMIGOD_STATE_IDLE;
 						break;

@@ -2296,7 +2296,7 @@ namespace TEN::Gui
 
 			// Prevent flare drawing whilst using Kayak
 			if (player.Context.Vehicle != NO_VALUE &&
-				g_Level.Items[player.Context.Vehicle].ObjectNumber == ID_KAYAK)
+				g_Level.Items[player.Context.Vehicle].GetBehaviour() == ID_KAYAK)
 			{
 				return;
 			}

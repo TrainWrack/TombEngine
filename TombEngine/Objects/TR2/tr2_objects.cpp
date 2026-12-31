@@ -53,7 +53,7 @@ using namespace TEN::Entities::Traps;
 static void StartEntity(ObjectInfo* obj)
 {
 	obj = &Objects[ID_SHARK];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->control = SharkControl;
@@ -69,7 +69,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_BARRACUDA];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->control = BarracudaControl;
@@ -85,7 +85,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_EAGLE];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeEagle;
 		obj->control = EagleControl;
@@ -100,7 +100,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_CROW];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeEagle;
 		obj->control = EagleControl;
@@ -115,7 +115,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_RAT];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->control = RatControl;
@@ -129,7 +129,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_YETI];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeYeti;
 		obj->collision = CreatureCollision;
@@ -146,7 +146,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_GOON_SILENCER1];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -162,9 +162,8 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_GOON_SILENCER2];
-	if (obj->loaded)
+
 	{
-		AssignObjectAnimations(*obj, ID_GOON_SILENCER1, "ID_GOON_SILENCER2", "ID_GOON_SILENCER1");
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
 		obj->control = SilencerControl;
@@ -179,9 +178,8 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_GOON_SILENCER3];
-	if (obj->loaded)
+
 	{
-		AssignObjectAnimations(*obj, ID_GOON_SILENCER1, "ID_GOON_SILENCER3", "ID_GOON_SILENCER1");
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
 		obj->control = SilencerControl;
@@ -196,7 +194,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_WORKER_SHOTGUN];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeWorkerShotgun;
 		obj->collision = CreatureCollision;
@@ -212,7 +210,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_WORKER_MACHINEGUN];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeWorkerMachineGun;
 		obj->collision = CreatureCollision;
@@ -228,7 +226,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_SMALL_SPIDER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -243,7 +241,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_BIG_SPIDER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -257,7 +255,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_WORKER_DUAL_REVOLVER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -273,7 +271,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_BIRDMONSTER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -288,7 +286,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_WORKER_FLAMETHROWER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeWorkerFlamethrower;
 		obj->collision = CreatureCollision;
@@ -304,7 +302,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_KNIFETHROWER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -320,7 +318,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_MERCENARY_UZI];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -336,7 +334,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_MERCENARY_AUTOPISTOLS1];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -352,9 +350,8 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_MERCENARY_AUTOPISTOLS2];
-	if (obj->loaded)
+
 	{
-		AssignObjectAnimations(*obj, ID_MERCENARY_AUTOPISTOLS1, "ID_MERCENARY_AUTOPISTOLS2", "ID_MERCENARY_AUTOPISTOLS1");
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
 		obj->control = MercenaryAutoPistolControl;
@@ -369,7 +366,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_MONK1];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -384,7 +381,7 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_MONK2];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCreature;
 		obj->collision = CreatureCollision;
@@ -399,9 +396,8 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_SWORD_GUARDIAN];
-	if (obj->loaded)
+
 	{
-		CheckIfSlotExists(ID_SWORD_GUARDIAN_STATUE, GetObjectName(ID_SWORD_GUARDIAN));
 		obj->Initialize = InitializeSwordGuardian;
 		obj->collision = CreatureCollision;
 		obj->control = SwordGuardianControl;
@@ -417,9 +413,8 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_SPEAR_GUARDIAN];
-	if (obj->loaded)
+
 	{
-		CheckIfSlotExists(ID_SPEAR_GUARDIAN_STATUE, GetObjectName(ID_SPEAR_GUARDIAN));
 		obj->Initialize = InitializeSpearGuardian;
 		obj->collision = CreatureCollision;
 		obj->control = SpearGuardianControl;
@@ -435,9 +430,8 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_DRAGON_FRONT];
-	if (obj->loaded)
+
 	{
-		CheckIfSlotExists(ID_DRAGON_BACK, "Dragon");
 		obj->Initialize = InitializeDragon;
 		obj->collision = CollideDragonFront;
 		obj->control = ControlDragon;
@@ -452,41 +446,41 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_DRAGON_BACK];
-	if (obj->loaded)
+
 	{
-		CheckIfSlotExists(ID_DRAGON_FRONT, "Dragon");
-		CheckIfSlotExists(ID_DRAGON_BONE_FRONT, "Dragon");
-		CheckIfSlotExists(ID_DRAGON_BONE_BACK, "Dragon");
 		obj->collision = CollideDragonBack;
 		obj->SetHitEffect(false, true);
 		obj->shadowType = ShadowMode::All;
 	}
 
 	obj = &Objects[ID_DRAGON_BONE_FRONT];
-	if (obj->loaded)
+
 	{
 		obj->shadowType = ShadowMode::All;
 	}
 
 	obj = &Objects[ID_DRAGON_BONE_BACK];
-	if (obj->loaded)
+
 	{
 		obj->shadowType = ShadowMode::All;
 	}
 
 	obj = &Objects[ID_MARCO_BARTOLI];
-	if (obj->loaded)
+
 	{
-		CheckIfSlotExists(ID_SPHERE_OF_DOOM, "Marco Bartoli");
-		CheckIfSlotExists(ID_SPHERE_OF_DOOM2, "Marco Bartoli");
-		CheckIfSlotExists(ID_SPHERE_OF_DOOM3, "Marco Bartoli");
+		if (obj->loaded)
+            CheckIfSlotExists(ID_SPHERE_OF_DOOM, "Marco Bartoli");
+		if (obj->loaded)
+            CheckIfSlotExists(ID_SPHERE_OF_DOOM2, "Marco Bartoli");
+		if (obj->loaded)
+            CheckIfSlotExists(ID_SPHERE_OF_DOOM3, "Marco Bartoli");
 		obj->Initialize = InitializeBartoli;
 		obj->control = ControlBartoli;
 	}
 
 	// TODO: Recreate renderer for skidoo.
 	obj = &Objects[ID_SNOWMOBILE_GUN];
-	if (obj->loaded)
+
 	{
 		obj->collision = SkidooManCollision;
 		obj->shadowType = ShadowMode::All;
@@ -499,9 +493,8 @@ static void StartEntity(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_SNOWMOBILE_DRIVER];
-	if (obj->loaded)
+
 	{
-		CheckIfSlotExists(ID_SNOWMOBILE_GUN, GetObjectName(ID_SNOWMOBILE_DRIVER));
 		obj->Initialize = InitializeSkidooMan;
 		obj->control = SkidooManControl;
 		obj->SetHitEffect(true);
@@ -513,21 +506,21 @@ static void StartObject(ObjectInfo* obj)
 	InitProjectile(obj, ControlMissile, ID_KNIFETHROWER_KNIFE);
 
 	obj = &Objects[ID_SPHERE_OF_DOOM];
-	if (obj->loaded)
+
 	{
 		obj->control = ControlBartoliTransformEffect;
 		obj->shadowType = ShadowMode::None;
 	}
 
 	obj = &Objects[ID_SPHERE_OF_DOOM2];
-	if (obj->loaded)
+
 	{
 		obj->control = ControlBartoliTransformEffect;
 		obj->shadowType = ShadowMode::None;
 	}
 
 	obj = &Objects[ID_SPHERE_OF_DOOM3];
-	if (obj->loaded)
+
 	{
 		obj->control = ControlBartoliTransformEffect;
 		obj->shadowType = ShadowMode::None;
@@ -537,7 +530,7 @@ static void StartObject(ObjectInfo* obj)
 static void StartTrap(ObjectInfo* obj)
 {
 	obj = &Objects[ID_ROLLING_SPINDLE];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeSpinningBlade;
 		obj->control = ControlSpinningBlade;
@@ -545,13 +538,13 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_SPRINGBOARD];
-	if (obj->loaded)
+
 	{
 		obj->control = SpringBoardControl;
 	}
 
 	obj = &Objects[ID_STATUE_WITH_BLADE];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeKillerStatue;
 		obj->control = ControlKillerStatue;
@@ -560,7 +553,7 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_FALLING_SPIKES];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeFallingSpikes;
 		obj->control = ControlFallingSpikes;
@@ -569,14 +562,14 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_FALLING_SANDBAG];
-	if (obj->loaded)
+
 	{
 		obj->collision = TrapCollision;
 		obj->control = ControlFallingCeiling;
 	}
 
 	obj = &Objects[ID_SWINGING_SANDBAG];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializePendulum;
 		obj->control = ControlPendulum;
@@ -585,7 +578,7 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_SWINGING_BOX];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializePendulum;
 		obj->control = ControlPendulum;
@@ -594,7 +587,7 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_SWINGING_SPIKE_BAG];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializePendulum;
 		obj->control = ControlPendulum;
@@ -603,14 +596,14 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_OVERHEAD_PULLEY_HOOK];
-	if (obj->loaded)
+
 	{
 		obj->control = ControlOverheadPulleyHook;
 		obj->collision = CollideOverheadPulleyHook;
 	}
 
 	obj = &Objects[ID_CIRCULAR_SAW];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCircularSaw;
 		obj->control = ControlCircularSaw;
@@ -619,7 +612,7 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_ROLLING_BARRELS];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeClassicRollingBall;
 		obj->control = ClassicRollingBallControl;
@@ -628,7 +621,7 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_MULTIPLE_BOULDERS];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeClassicRollingBall;
 		obj->control = ClassicRollingBallControl;
@@ -637,7 +630,7 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_DISK];
-	if (obj->loaded)
+
 	{
 		obj->collision = ObjectCollision;
 		obj->control = ControlDisk;
@@ -645,7 +638,7 @@ static void StartTrap(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_DISK_SHOOTER];
-	if (obj->loaded)
+
 	{
 		obj->control = ControlDiskShooter;
 	}
@@ -654,7 +647,7 @@ static void StartTrap(ObjectInfo* obj)
 static void StartVehicles(ObjectInfo* obj)
 {
 	obj = &Objects[ID_SPEEDBOAT];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeSpeedboat;
 		obj->collision = SpeedboatPlayerCollision;
@@ -664,7 +657,7 @@ static void StartVehicles(ObjectInfo* obj)
 	}
 
 	obj = &Objects[ID_SNOWMOBILE];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeSkidoo;
 		obj->collision = SkidooPlayerCollision;

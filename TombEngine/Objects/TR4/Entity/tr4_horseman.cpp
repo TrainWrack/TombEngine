@@ -12,6 +12,7 @@
 #include "Game/Lara/lara.h"
 #include "Game/misc.h"
 #include "Game/Setup.h"
+#include "Game/StructuralRoles.h"
 #include "Math/Math.h"
 #include "Sound/sound.h"
 #include "Specific/level.h"
@@ -226,30 +227,27 @@ namespace TEN::Entities::TR4
 		auto* item = &g_Level.Items[itemNumber];
 		auto* creature = GetCreatureInfo(item);
 
-		// Try to find a horse.
-		if (item->ItemFlags[0] == NO_VALUE)
-		{
-			for (int i = 0; i < g_Level.NumItems; i++)
-			{
-				auto* currentItem = &g_Level.Items[i];
+        auto& horseIndex = item->ItemFlags[0];
+        if (horseIndex == NO_VALUE)
+        {
+            horseIndex = (short)FindPlacedPart(*item, item->Roles.HorseSlot, "HorseSlot", item->TriggerFlags, true);
+            if (horseIndex != NO_VALUE)
+                g_Level.Items[horseIndex].Flags |= IFLAG_TRIGGERED;
+            else
+                horseIndex = -2;
+        }
 
-				if (currentItem->ObjectNumber == ID_HORSE &&
-					item->TriggerFlags == currentItem->TriggerFlags)
-				{
-					item->ItemFlags[0] = i;
-					currentItem->Flags |= IFLAG_TRIGGERED;
-				}
-			}
+        ItemInfo* horseItem = nullptr;
+        if (horseIndex >= 0 && horseIndex < g_Level.NumItems &&
+            g_Level.Items[horseIndex].ObjectNumber == item->Roles.HorseSlot && !(g_Level.Items[horseIndex].Flags & IFLAG_KILLED))
+            horseItem = &g_Level.Items[horseIndex];
 
-			// If no horse was found, set ItemFlags[0] to 0 so it isn't searched for again.
-			if (item->ItemFlags[0] == NO_VALUE)
-				item->ItemFlags[0] = 0;
-		}
-
-		// Get horse.
-		ItemInfo* horseItem = nullptr;
-		if (item->ItemFlags[0] != 0)
-			horseItem = &g_Level.Items[item->ItemFlags[0]];
+        if (!horseItem && (item->ItemFlags[1] || item->Animation.ActiveState < HORSEMAN_STATE_FALL_OFF_HORSE ||
+            item->Animation.ActiveState == HORSEMAN_STATE_MOUNTED_SPRINT))
+        {
+            item->ItemFlags[1] = 0;
+            SetAnimation(item, HORSEMAN_ANIM_IDLE);
+        }
 
 		int xRot = 0;
 
@@ -285,10 +283,10 @@ namespace TEN::Entities::TR4
 					item->Animation.ActiveState = HORSEMAN_STATE_DEATH;
 					item->Animation.FrameNumber = 0;
 
-					if (item->ItemFlags[0])
+                    if (horseItem)
 					{
 						horseItem->AfterDeath = 1;
-						item->ItemFlags[0] = 0;
+                        horseIndex = -2;
 					}
 				}
 			}
@@ -597,9 +595,9 @@ namespace TEN::Entities::TR4
 				creature->MaxTurn = ANGLE(3.0f);
 				creature->Flags = 0;
 
-				if (creature->ReachedGoal)
-				{
-					item->AIBits = 0;
+                if (creature->ReachedGoal && horseItem)
+                {
+                    item->AIBits = 0;
 					item->ItemFlags[1] = 1;
 
 					item->Pose = horseItem->Pose;
@@ -758,7 +756,6 @@ namespace TEN::Entities::TR4
 			}
 		}
 
-		Objects[ID_HORSEMAN].radius = item->ItemFlags[1] != 0 ? 409 : 170;
 
 		CreatureAnimation(itemNumber, angle, 0);
 	}

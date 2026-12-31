@@ -9,6 +9,7 @@
 #include "Game/effects/effects.h"
 #include "Game/Lara/lara.h"
 #include "Game/Setup.h"
+#include "Game/StructuralRoles.h"
 #include "Math/Math.h"
 #include "Scripting/Include/Flow/ScriptInterfaceFlowHandler.h"
 #include "Specific/level.h"
@@ -46,40 +47,32 @@ namespace TEN::Entities::Traps
 
 	void InitializeThorHammer(short itemNumber)
 	{
-		auto& headItem = g_Level.Items[itemNumber];
+        auto& handle = g_Level.Items[itemNumber];
+        short index = SpawnStructuralPart(handle, handle.Roles.HeadSlot, ID_THOR_HAMMER_HEAD);
+        handle.ItemFlags[0] = index;
+        if (index == NO_VALUE)
+        {
+            handle.Collidable = false;
+            handle.Status = ITEM_INVISIBLE;
+            RemoveActiveItem(itemNumber);
+            return;
+        }
 
-		int handleItemNumber = SpawnItem(headItem, ID_THOR_HAMMER_HEAD);
-		if (handleItemNumber == NO_VALUE)
-		{
-			TENLog("Failed to create hammer handle moveable.", LogLevel::Warning);
-			return;
-		}
+        g_Level.Items[index].ItemFlags[0] = NO_VALUE;
+    }
 
-		auto& handleItem = g_Level.Items[handleItemNumber];
+    static void SyncThorHammerHead(ItemInfo& handle)
+    {
+        if (!IsStructuralPart(handle, handle.Roles.HeadSlot, ID_THOR_HAMMER_HEAD))
+            return;
 
-		// Store hammer handle item number.
-		headItem.ItemFlags[0] = handleItemNumber;
-		handleItem.ItemFlags[0] = NO_VALUE;
-	}
-
-	static void SyncThorHammerHandle(ItemInfo& headItem)
-	{
-		int handleItemNumber = headItem.ItemFlags[0];
-		auto& handleItem = g_Level.Items[handleItemNumber];
-
-		// Sync item status.
-		handleItem.Status = headItem.Status;
-
-		// Sync TriggerFlags.
-		handleItem.TriggerFlags = headItem.TriggerFlags;
-
-		// Sync animation.
-		SetAnimation(handleItem, headItem.Animation.AnimNumber, headItem.Animation.FrameNumber);
-
-		// Sync position.
-		handleItem.Pose = headItem.Pose;
-		if (handleItem.RoomNumber != headItem.RoomNumber)
-			ItemNewRoom(handleItem.Index, headItem.RoomNumber);
+        auto& head = g_Level.Items[handle.ItemFlags[0]];
+        head.Status = handle.Status;
+        head.TriggerFlags = handle.TriggerFlags;
+        SetAnimation(head, handle.Animation.AnimNumber, handle.Animation.FrameNumber);
+        head.Pose = handle.Pose;
+        if (head.RoomNumber != handle.RoomNumber)
+            ItemNewRoom(head.Index, handle.RoomNumber);
 	}
 
 	void ControlThorHammer(short itemNumber)
@@ -149,7 +142,7 @@ namespace TEN::Entities::Traps
 		}
 
 		AnimateItem(item);
-		SyncThorHammerHandle(item);
+        SyncThorHammerHead(item);
 	}
 	
 	void CollideThorHammer(short itemNumber, ItemInfo* playerItem, CollisionInfo* coll)

@@ -68,6 +68,7 @@ namespace TEN::Entities::TR3
 			bat->Velocity = (GetRandomControl() & 0x1F) + TR3_BAT_SPEED_MIN;
 			bat->Counter = (GetRandomControl() & 7) + TR3_BAT_LIFE_MIN;
 			bat->FrameOffset = (int)(bat - Tr3Bats) * 5;
+			bat->SourceSlot = item->ObjectNumber;
 			bat->On = true;
 
 			auto translation = Matrix::CreateTranslation(bat->Pose.Position.ToVector3());
@@ -89,9 +90,6 @@ namespace TEN::Entities::TR3
 
 	void UpdateTr3Bats()
 	{
-		if (!Objects[ID_BATS_EMITTER_TR3].loaded)
-			return;
-
 		for (int i = 0; i < NUM_TR3_BATS; i++)
 		{
 			auto& bat = Tr3Bats[i];

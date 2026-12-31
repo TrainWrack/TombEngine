@@ -65,7 +65,7 @@ namespace TEN::Effects::SmokeEmitter
 		auto& part = *GetFreeParticle();
 		part.on = true;
 
-		if (item.ObjectNumber == ID_SMOKE_EMITTER_BLACK)
+		if (item.GetBehaviour() == ID_SMOKE_EMITTER_BLACK)
 		{
 			part.sR = COLOR_BLACK.R() * UCHAR_MAX;
 			part.sG = COLOR_BLACK.G() * UCHAR_MAX;
@@ -74,7 +74,7 @@ namespace TEN::Effects::SmokeEmitter
 			part.dG = COLOR_BLACK.G() * UCHAR_MAX;
 			part.dB = COLOR_BLACK.B() * UCHAR_MAX;
 		}
-		else if (item.ObjectNumber == ID_SMOKE_EMITTER_WHITE)
+		else if (item.GetBehaviour() == ID_SMOKE_EMITTER_WHITE)
 		{
 			part.sR = COLOR_WHITE_START.R() * UCHAR_MAX;
 			part.sG = COLOR_WHITE_START.G() * UCHAR_MAX;
@@ -100,7 +100,7 @@ namespace TEN::Effects::SmokeEmitter
 		part.fadeToBlack = 6;
 		part.colFadeSpeed = Random::GenerateInt(FADE_SPEED_MIN, FADE_SPEED_MAX);
 
-		if (item.ObjectNumber == ID_SMOKE_EMITTER_BLACK)
+		if (item.GetBehaviour() == ID_SMOKE_EMITTER_BLACK)
 		{
 			part.blendMode = BlendMode::Subtractive;
 		}
@@ -167,13 +167,13 @@ namespace TEN::Effects::SmokeEmitter
 		part.sG = 0;
 		part.sB = 0;
 
-		if (item.ObjectNumber == ID_SMOKE_EMITTER_BLACK)
+		if (item.GetBehaviour() == ID_SMOKE_EMITTER_BLACK)
 		{
 			part.dR = 0.4f * UCHAR_MAX;
 			part.dG = 0.4f * UCHAR_MAX;
 			part.dB = 0.4f * UCHAR_MAX;
 		}
-		else if (item.ObjectNumber == ID_SMOKE_EMITTER_WHITE)
+		else if (item.GetBehaviour() == ID_SMOKE_EMITTER_WHITE)
 		{
 			part.dR = 0.25f * UCHAR_MAX;
 			part.dG = 0.25f * UCHAR_MAX;
@@ -193,7 +193,7 @@ namespace TEN::Effects::SmokeEmitter
 		part.fadeToBlack = 16;
 		part.colFadeSpeed = Random::GenerateInt(8, 11);
 
-		if (item.ObjectNumber == ID_SMOKE_EMITTER_BLACK)
+		if (item.GetBehaviour() == ID_SMOKE_EMITTER_BLACK)
 		{
 			part.blendMode = BlendMode::Subtractive;
 		}
@@ -238,7 +238,7 @@ namespace TEN::Effects::SmokeEmitter
 		part.sSize =
 		part.size = size / 4;
 
-		if (item.ObjectNumber == ID_SMOKE_EMITTER)
+		if (item.GetBehaviour() == ID_SMOKE_EMITTER)
 		{
 			part.gravity /= 2;
 			part.yVel /= 2;
@@ -395,7 +395,7 @@ namespace TEN::Effects::SmokeEmitter
 		}
 
 		// Draw normal smoke.
-		bool drawSmoke = (!(Wibble & 0x0F) && (item.ObjectNumber != ID_SMOKE_EMITTER || !(Wibble & 0x1F)));
+		bool drawSmoke = (!(Wibble & 0x0F) && (item.GetBehaviour() != ID_SMOKE_EMITTER || !(Wibble & 0x1F)));
 		if (drawSmoke)
 			SpawnSmokeEmitterParticle(item);
 	}

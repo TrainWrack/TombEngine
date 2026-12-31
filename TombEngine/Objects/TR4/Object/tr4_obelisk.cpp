@@ -27,7 +27,7 @@ namespace TEN::Entities::TR4
 		for (int i = 0; i < g_Level.NumItems; i++)
 		{
 			const auto& candidate = g_Level.Items[i];
-			if (candidate.ObjectNumber != ID_OBELISK)
+            if (candidate.GetBehaviour() != ID_OBELISK)
 				continue;
 
 			const auto ocb = candidate.TriggerFlags;
@@ -56,7 +56,7 @@ namespace TEN::Entities::TR4
 		for (int i = 0; i < g_Level.NumItems; i++)
 		{
 			const auto* currentItem = &g_Level.Items[i];
-			if (currentItem->ObjectNumber == ID_OBELISK_CAGE)
+            if (currentItem->ObjectNumber == item->Roles.CageSlot && currentItem != item)
 				item->ItemFlags[2] = i;
 		}
 	}
@@ -73,7 +73,11 @@ namespace TEN::Entities::TR4
 		auto pos = Vector3::Zero;
 		auto pos2 = Vector3::Zero;
 
-		if (TriggerActive(item))
+        int index = item->ItemFlags[2];
+        if (index < 0 || index >= g_Level.NumItems || g_Level.Items[index].ObjectNumber != item->Roles.CageSlot)
+            item->ItemFlags[2] = NO_VALUE;
+
+        if (TriggerActive(item))
 		{
 			if (item->ItemFlags[3] > 346)
 				return;
@@ -167,7 +171,7 @@ namespace TEN::Entities::TR4
 				for (int i = 0; i < g_Level.NumItems; i++)
 				{
 					auto& currentItem = g_Level.Items[i];
-					if (currentItem.ObjectNumber == ID_PULLEY)
+                    if (currentItem.ObjectNumber == item->Roles.PulleySlot && &currentItem != item)
 					{
 						currentItem.ItemFlags[1] = AreObelisksAligned() ? 0 : 1;
 						break;
@@ -197,7 +201,7 @@ namespace TEN::Entities::TR4
 		for (int i = 0; i < g_Level.NumItems; i++)
 		{
 			auto& item = g_Level.Items[i];
-			if (item.ObjectNumber == ID_OBELISK)
+            if (item.GetBehaviour() == ID_OBELISK && item.ItemFlags[2] == itemNumber)
 				item.ItemFlags[2] = NO_VALUE;
 		}
 

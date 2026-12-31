@@ -14,6 +14,7 @@
 #include "Game/misc.h"
 #include "Game/people.h"
 #include "Game/Setup.h"
+#include "Game/StructuralRoles.h"
 #include "Objects/TR2/Vehicles/skidoo.h"
 #include "Objects/TR2/Vehicles/skidoo_info.h"
 #include "Sound/sound.h"
@@ -55,26 +56,12 @@ namespace TEN::Entities::Creatures::TR2
 
 	static void CreateSkidooGun(ItemInfo& riderItem)
 	{
-		int skidooItemNumber = CreateItem();
-		if (skidooItemNumber == NO_VALUE)
-		{
-			TENLog("Failed to create ID_SNOWMOBILE_GUN from ID_SNOWMOBILE_DRIVER.", LogLevel::Warning);
-			return;
-		}
+        short index = SpawnStructuralPart(riderItem, riderItem.Roles.ArmedVehicleSlot, ID_SNOWMOBILE_GUN);
+        if (index == NO_VALUE)
+            return;
 
-		auto& skidooGunItem = g_Level.Items[skidooItemNumber];
-
-		skidooGunItem.Pose.Position = riderItem.Pose.Position;
-		skidooGunItem.Pose.Orientation.y = riderItem.Pose.Orientation.y;
-		skidooGunItem.RoomNumber = riderItem.RoomNumber;
-		skidooGunItem.ObjectNumber = ID_SNOWMOBILE_GUN;
-		skidooGunItem.Model.Color = riderItem.Model.Color;
-		skidooGunItem.Flags = IFLAG_ACTIVATION_MASK;
-
-		InitializeItem(skidooItemNumber); g_Level.NumItems++;
-
-		// Register snowmobile gun for driver to control.
-		riderItem.ItemFlags[0] = skidooItemNumber;
+        g_Level.Items[index].Model.Color = riderItem.Model.Color;
+        riderItem.ItemFlags[0] = index;
 	}
 
 	void InitializeSkidooMan(short itemNumber)
@@ -130,7 +117,10 @@ namespace TEN::Entities::Creatures::TR2
 			return;
 		}
 
-		int skidooItemNumber = (short)riderItem.ItemFlags[0];
+        if (!IsStructuralPart(riderItem, riderItem.Roles.ArmedVehicleSlot, ID_SNOWMOBILE_GUN))
+            return;
+
+        int skidooItemNumber = riderItem.ItemFlags[0];
 		auto* skidooItem = &g_Level.Items[skidooItemNumber];
 
 		if (!CreatureActive(skidooItemNumber))
@@ -323,10 +313,20 @@ namespace TEN::Entities::Creatures::TR2
 			riderItem.Flags |= IFLAG_INVISIBLE;
 
 			DisableEntityAI(skidooItemNumber);
-			skidooItem->ObjectNumber = ID_SNOWMOBILE;
-			skidooItem->Status = ITEM_DEACTIVATED;
+            RemoveActiveItem(skidooItemNumber);
+            RemoveDrawnItem(skidooItemNumber);
+            skidooItem->ObjectNumber = riderItem.Roles.RideableVehicleSlot;
+            skidooItem->Data = nullptr;
+            skidooItem->Properties.Clear();
+            skidooItem->Flags = 0;
+            if (!InitializeItemAs(skidooItemNumber, ID_SNOWMOBILE))
+            {
+                riderItem.ItemFlags[0] = 0;
+                KillItem(skidooItemNumber);
+                return;
+            }
 
-			InitializeSkidoo(skidooItemNumber);
+            skidooItem->ItemFlags[7] = (short)(riderItem.Index + 1);
 			if (skidooItem->Data.is<SkidooInfo>())
 			{
 				auto* skidooData = (SkidooInfo*)skidooItem->Data;

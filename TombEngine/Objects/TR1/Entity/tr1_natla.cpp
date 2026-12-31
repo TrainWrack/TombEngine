@@ -70,7 +70,7 @@ namespace TEN::Entities::Creatures::TR1
 		{
 			item->Animation.TargetState = NATLA_STATE_DEATH;
 		}
-		else if (item->HitPoints <= (Objects[item->ObjectNumber].HitPoints / 2))
+		else if (item->HitPoints <= (item->GetStartingHP() / 2))
 		{
 			creature->LOT.Step = CLICK(1);
 			creature->LOT.Drop = -CLICK(1);
@@ -166,7 +166,7 @@ namespace TEN::Entities::Creatures::TR1
 				if (timer == NATLA_DEATH_TIME)
 				{
 					item->Animation.TargetState = NATLA_STATE_STAND;
-					item->HitPoints = Objects[item->ObjectNumber].HitPoints / 2;
+					item->HitPoints = item->GetStartingHP() / 2;
 					item->ItemFlags[1] = 1;
 					creature->Flags = 0;
 					timer = 0;

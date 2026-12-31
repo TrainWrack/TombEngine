@@ -181,14 +181,14 @@ bool SwitchTrigger(short itemNumber, short timer)
 		return false;
 
 	// Handle pulley.
-	if (item.ObjectNumber == ID_PULLEY)
+	if (item.GetBehaviour() == ID_PULLEY)
 		return TriggerPulley(itemNumber, timer);
 
 	// Handle switches.
 	if (item.Status == ITEM_DEACTIVATED)
 	{
-		if (((item.Animation.ActiveState == SWITCH_OFF && item.ObjectNumber != ID_JUMP_SWITCH) ||
-			 (item.Animation.ActiveState == SWITCH_ON && item.ObjectNumber == ID_JUMP_SWITCH)) &&
+		if (((item.Animation.ActiveState == SWITCH_OFF && item.GetBehaviour() != ID_JUMP_SWITCH) ||
+			 (item.Animation.ActiveState == SWITCH_ON && item.GetBehaviour() == ID_JUMP_SWITCH)) &&
 			timer > 0)
 		{
 			item.Timer = timer;
@@ -218,7 +218,7 @@ bool SwitchTrigger(short itemNumber, short timer)
 	}
 	else if (item.Status != ITEM_NOT_ACTIVE)
 	{
-		if (item.ObjectNumber == ID_AIRLOCK_SWITCH &&
+		if (item.GetBehaviour() == ID_AIRLOCK_SWITCH &&
 			item.Animation.AnimNumber == 2 &&
 			item.Animation.FrameNumber == 0)
 		{
@@ -348,7 +348,7 @@ void Antitrigger(short const value, short const flags)
 	if (item->Flags & IFLAG_KILLED)
 		return;
 
-	if (item->ObjectNumber == ID_EARTHQUAKE) // HACK: move to earthquake control function!
+	if (item->GetBehaviour() == ID_EARTHQUAKE) // HACK: move to earthquake control function!
 	{
 		item->ItemFlags[0] = 0;
 		item->ItemFlags[1] = 100;
@@ -359,7 +359,7 @@ void Antitrigger(short const value, short const flags)
 	if (flags & ONESHOT)
 		item->Flags |= ATONESHOT;
 
-	if (Objects[item->ObjectNumber].intelligent)
+	if (Objects[item->GetBehaviour()].intelligent)
 	{
 		if (item->Active)
 		{
@@ -388,7 +388,7 @@ void Trigger(short const value, short const flags)
 
 	if (!item->Active)
 	{
-		if (Objects[item->ObjectNumber].intelligent)
+		if (Objects[item->GetBehaviour()].intelligent)
 		{
 			if (item->Status != ITEM_NOT_ACTIVE)
 			{
@@ -496,7 +496,7 @@ void TestTriggers(int x, int y, int z, FloorInfo* floor, Activator activator, bo
 				return;
 
 			switchOff = (triggerType == TRIGGER_TYPES::SWITCH && timer &&
-				g_Level.Items[value].Animation.ActiveState == (g_Level.Items[value].ObjectNumber == ID_JUMP_SWITCH ? SWITCH_OFF : SWITCH_ON));
+				g_Level.Items[value].Animation.ActiveState == (g_Level.Items[value].GetBehaviour() == ID_JUMP_SWITCH ? SWITCH_OFF : SWITCH_ON));
 			break;
 
 		case TRIGGER_TYPES::MONKEY:
@@ -920,17 +920,11 @@ void ProcessSectorFlags(ItemInfo* item)
 			{
 				// Check floor material.
 				auto material = sector.GetSurfaceMaterial(pointColl.GetPosition().x, pointColl.GetPosition().z, true);
-				if (material == MaterialType::Water && Objects[ID_KAYAK_LARA_ANIMS].loaded) // HACK: Allow both lava and rapids in same level.
-				{
-					KayakLaraRapidsDrown(item);
-				}
-				else
-				{
-					LavaBurn(item);
-				}
+                if (material != MaterialType::Water || !TryDrownInRapids(item))
+                    LavaBurn(item);
 			}
 		}
-		else if (Objects[item->ObjectNumber].intelligent && item->HitPoints != NOT_TARGETABLE)
+		else if (Objects[item->GetBehaviour()].intelligent && item->HitPoints != NOT_TARGETABLE)
 		{
 			auto material = sector.GetSurfaceMaterial(pointColl.GetPosition().x, pointColl.GetPosition().z, true);
 			if (material == MaterialType::Water || TestEnvironment(RoomEnvFlags::ENV_FLAG_WATER, sector.RoomNumber))

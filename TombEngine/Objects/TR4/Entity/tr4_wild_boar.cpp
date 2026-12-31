@@ -90,7 +90,7 @@ namespace TEN::Entities::TR4
 						continue;
 
 					auto* target = &g_Level.Items[currentCreature->ItemNumber];
-					if (target->ObjectNumber != ID_WILD_BOAR)
+					if (target->GetBehaviour() != ID_WILD_BOAR)
 					{
 						int dx2 = target->Pose.Position.x - item->Pose.Position.x;
 						int dz2 = target->Pose.Position.z - item->Pose.Position.z;

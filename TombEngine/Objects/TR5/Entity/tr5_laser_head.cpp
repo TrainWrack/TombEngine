@@ -53,11 +53,89 @@ namespace TEN::Entities::Creatures::TR5
 		return (GuardianInfo&)item.Data;
 	}
 
-	void InitializeGuardian(short itemNumber)
+    static bool ClaimGuardianPart(const ItemInfo& owner, const ItemInfo& part, int& selected, const char* key, bool remapped)
+    {
+        if (selected == NO_VALUE)
+        {
+            selected = part.Index;
+            return true;
+        }
+
+        if (!remapped)
+            return true;
+
+        TENLog(fmt::format("Item {} (slot {}, behaviour {}): ambiguous {}={}, placements {} and {}.",
+            owner.Index, (int)owner.ObjectNumber, (int)owner.GetBehaviour(), key, (int)part.ObjectNumber, selected, part.Index), LogLevel::Error);
+        return false;
+    }
+
+    static bool HasSharedGuardianParts(const ItemInfo& item, const ItemInfo& other)
+    {
+        if (other.GetBehaviour() != ID_LASERHEAD || item.Index == other.Index || other.Flags & IFLAG_KILLED)
+            return false;
+
+        const auto& roles = item.Roles;
+        if (other.Roles.BaseSlot != roles.BaseSlot && other.Roles.TentacleSlot != roles.TentacleSlot)
+            return false;
+
+        TENLog(fmt::format("Guardians {} and {} share a remapped BaseSlot={} or TentacleSlot={}.",
+            item.Index, other.Index, (int)roles.BaseSlot, (int)roles.TentacleSlot), LogLevel::Error);
+        return true;
+    }
+
+    bool ResolveGuardianLinks(ItemInfo& item)
+    {
+        const auto& roles = item.Roles;
+        bool remapped = item.ObjectNumber != ID_LASERHEAD || roles.BaseSlot != ID_LASERHEAD_BASE ||
+            roles.TentacleSlot != ID_LASERHEAD_TENTACLE;
+
+        int base = NO_VALUE;
+        std::array<int, GUARDIAN_TENTACLE_COUNT> tentacles;
+        tentacles.fill(NO_VALUE);
+        for (int i = 0; i < g_Level.NumItems; i++)
+        {
+            const auto& part = g_Level.Items[i];
+            if (remapped && HasSharedGuardianParts(item, part))
+                return false;
+
+            if (part.ObjectNumber == roles.BaseSlot && !ClaimGuardianPart(item, part, base, "BaseSlot", remapped))
+                return false;
+
+            if (part.ObjectNumber != roles.TentacleSlot)
+                continue;
+
+            int yaw = (unsigned short)part.Pose.Orientation.y;
+            if (yaw % ANGLE(45.0f) != 0)
+                continue;
+
+            int index = yaw / ANGLE(45.0f);
+            if (!ClaimGuardianPart(item, part, tentacles[index], "TentacleSlot", remapped))
+                return false;
+        }
+
+        if (base == NO_VALUE || std::find(tentacles.begin(), tentacles.end(), NO_VALUE) != tentacles.end())
+        {
+            TENLog(fmt::format("Item {} (slot {}, behaviour {}): BaseSlot={} needs one placement and TentacleSlot={} needs one per 45 degrees.",
+                item.Index, (int)item.ObjectNumber, (int)item.GetBehaviour(), (int)roles.BaseSlot, (int)roles.TentacleSlot), LogLevel::Error);
+            return false;
+        }
+
+        if (!item.Data.is<GuardianInfo>())
+            item.Data = GuardianInfo();
+
+        auto& guardian = GetGuardianInfo(item);
+        guardian.BaseItem = base;
+        guardian.Tentacles = tentacles;
+        return true;
+    }
+
+    void InitializeGuardian(short itemNumber)
 	{
 		auto& item = g_Level.Items[itemNumber];
-		item.Data = GuardianInfo();
-		auto& guardian = GetGuardianInfo(item);
+        if (!item.Data.is<GuardianInfo>() && !ResolveGuardianLinks(item))
+            return;
+
+        auto& guardian = GetGuardianInfo(item);
 
 		int vPos = item.Pose.Position.y + GuardianBasePosition.y;
 
@@ -69,35 +147,6 @@ namespace TEN::Entities::Creatures::TR5
 		item.TriggerFlags = item.Pose.Orientation.x;
 		guardian.trackSpeed = Random::GenerateInt(3, 5);
 
-		// TODO: After initializing, the guardian must first see the player
-		// before it can start moving around at all.
-
-		// Initialize base.
-		for (int i = 0; i < g_Level.NumItems; i++)
-		{
-			if (g_Level.Items[i].ObjectNumber == ID_LASERHEAD_BASE)
-			{
-				guardian.BaseItem = i;
-				break;
-			}
-		}
-
-		// Initialize tentacles.
-		short currentYOrient = 0;
-		for (int j = 0; j < GUARDIAN_TENTACLE_COUNT; j++)
-		{
-			for (int i = 0; i < g_Level.NumItems; i++)
-			{
-				if (g_Level.Items[i].ObjectNumber == ID_LASERHEAD_TENTACLE &&
-					g_Level.Items[i].Pose.Orientation.y == currentYOrient)
-				{
-					guardian.Tentacles[j] = i;
-					break;
-				}
-			}
-
-			currentYOrient += ANGLE(45.0f);
-		}
 	}
 
 	void ControlGuardian(short itemNumber)
@@ -113,7 +162,7 @@ namespace TEN::Entities::Creatures::TR5
 
 		if (!item->ItemFlags[0])
 		{
-			if (item->ItemFlags[2] < GUARDIAN_TENTACLE_COUNT)
+            if (item->ItemFlags[2] >= 0 && item->ItemFlags[2] < GUARDIAN_TENTACLE_COUNT)
 			{
 				if (!(GlobalCounter & 7))
 				{
@@ -441,7 +490,7 @@ namespace TEN::Entities::Creatures::TR5
 		else
 		{
 			// Sequentially activate tentacles.
-			if (!(GlobalCounter & 7) && item->Animation.ActiveState < GUARDIAN_TENTACLE_COUNT)
+            if (!(GlobalCounter & 7) && item->Animation.ActiveState >= 0 && item->Animation.ActiveState < GUARDIAN_TENTACLE_COUNT)
 			{
 				short tentacleNumber = guardian->Tentacles[item->Animation.ActiveState];
 				g_Level.Items[tentacleNumber].Animation.TargetState = 2;
@@ -455,7 +504,7 @@ namespace TEN::Entities::Creatures::TR5
 				{
 					auto& tentacleItem = g_Level.Items[guardian->Tentacles[i]];
 
-					if (tentacleItem.Animation.AnimNumber == 1 &&
+                    if (!(tentacleItem.Flags & IFLAG_KILLED) && tentacleItem.Animation.AnimNumber == 1 &&
 						TestLastFrame(*&tentacleItem) && tentacleItem.MeshBits.Test(1))
 					{
 						SoundEffect(SFX_TR5_SMASH_ROCK2, &item->Pose);
@@ -591,7 +640,7 @@ namespace TEN::Entities::Creatures::TR5
 	{
 		const auto& guardian = GetGuardianInfo(item);
 		
-		if (g_Level.Items[guardian.BaseItem].ObjectNumber == ID_LASERHEAD_BASE)
+        if (g_Level.Items[guardian.BaseItem].ObjectNumber == item.Roles.BaseSlot)
 		{
 			ExplodeItemNode(&g_Level.Items[guardian.BaseItem], 0, 0, 128);
 			KillItem(guardian.BaseItem);
@@ -651,4 +700,3 @@ namespace TEN::Entities::Creatures::TR5
 		}
 	}
 }
-

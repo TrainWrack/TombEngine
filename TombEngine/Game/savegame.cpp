@@ -1,4 +1,6 @@
 #include "framework.h"
+#include "Game/Behaviour.h"
+#include "Game/StructuralRoles.h"
 #include "Game/savegame.h"
 
 #include <filesystem>
@@ -858,7 +860,7 @@ const std::vector<unsigned char> SaveGame::Build()
 		flatbuffers::Offset<Common::Int> intOffset;
 
 		if (Objects.CheckID(itemToSerialize.ObjectNumber, true) && 
-			Objects[itemToSerialize.ObjectNumber].intelligent && itemToSerialize.IsCreature())
+			Objects[itemToSerialize.GetBehaviour()].intelligent && itemToSerialize.IsCreature())
 		{
 			auto creature = GetCreatureInfo(&itemToSerialize);
 
@@ -1066,6 +1068,7 @@ const std::vector<unsigned char> SaveGame::Build()
 		serializedItem.add_skin_object_id(itemToSerialize.Model.SkinObjectID);
 		serializedItem.add_skin_swap_index(itemToSerialize.Model.SkinSwapIndex);
 		serializedItem.add_object_id(itemToSerialize.ObjectNumber);
+        serializedItem.add_behaviour_id(itemToSerialize.GetBehaviour());
 		serializedItem.add_pose(&FromPose(itemToSerialize.Pose));
 		serializedItem.add_required_state(itemToSerialize.Animation.RequiredState);
 		serializedItem.add_room_number(itemToSerialize.RoomNumber);
@@ -1088,7 +1091,7 @@ const std::vector<unsigned char> SaveGame::Build()
 		serializedItem.add_effect_count(itemToSerialize.Effect.Count);
 
 		if (Objects.CheckID(itemToSerialize.ObjectNumber, true) && 
-			Objects[itemToSerialize.ObjectNumber].intelligent && itemToSerialize.Data.is<CreatureInfo>())
+			Objects[itemToSerialize.GetBehaviour()].intelligent && itemToSerialize.Data.is<CreatureInfo>())
 		{
 			serializedItem.add_data_type(Save::ItemData::Creature);
 			serializedItem.add_data(creatureOffset.Union());
@@ -2768,8 +2771,11 @@ static void ParseLevel(const Save::SaveGame* s, bool hubMode)
 			g_Level.SpotCams[i].Flags = s->flyby_cameras()->Get(i)->flags();
 	}
 
-	// Items
-	ActiveItems.clear();
+    if (!s->items() || s->items()->size() != g_Level.Items.size())
+        throw std::runtime_error("Invalid saved item count.");
+
+    // Items
+    ActiveItems.clear();
 	FreeItemSlots.clear();
 
 	for (int i = 0; i < s->active_items()->size(); i++)
@@ -2783,7 +2789,16 @@ static void ParseLevel(const Save::SaveGame* s, bool hubMode)
 		const Save::Item* savedItem = s->items()->Get(i);
 
 		auto* item = &g_Level.Items[i];
-		item->ObjectNumber = GAME_OBJECT_ID(savedItem->object_id());
+		int slot = savedItem->object_id();
+        int behaviour = savedItem->behaviour_id();
+        if (slot < -1 || slot >= ID_NUMBER_OBJECTS || behaviour < -1 || behaviour >= ID_NUMBER_OBJECTS)
+            throw std::runtime_error("Invalid saved moveable identity.");
+        if (behaviour == -1)
+            behaviour = slot;
+        if (i < g_Level.NumItems && slot == item->ObjectNumber && behaviour != item->GetBehaviour())
+            throw std::runtime_error("Saved behaviour differs from level placement.");
+        item->ObjectNumber = (GAME_OBJECT_ID)slot;
+        item->BehaviourID = (GAME_OBJECT_ID)behaviour;
 
 		// Clear item name in the name map for cases when the item was destroyed at runtime.
 		if (!item->Name.empty())
@@ -2814,6 +2829,10 @@ static void ParseLevel(const Save::SaveGame* s, bool hubMode)
 
 		// Load per-instance properties.
 		ParsePropertyMap(savedItem->properties(), item->Properties);
+        if (std::find(FreeItemSlots.begin(), FreeItemSlots.end(), i) != FreeItemSlots.end())
+            continue;
+        if (!ResolveBehaviour(*item))
+            throw std::runtime_error("Invalid saved moveable configuration.");
 
 		g_GameScriptEntities->TryAddColliding(i);
 
@@ -2854,11 +2873,13 @@ static void ParseLevel(const Save::SaveGame* s, bool hubMode)
 		// Doors created at runtime are absent from the level file, so nothing reapplies their
 		// sector data on load. Reinitialize them here, before saved state is restored on top.
 		bool isDynamicItem = (i >= g_Level.NumItems);
-		if (isDynamicItem && IsFunction(Objects[item->ObjectNumber].Initialize, InitializeDoor))
+		if (isDynamicItem && IsFunction(Objects[item->GetBehaviour()].Initialize, InitializeDoor))
 			InitializeDoor(i);
 
 		// Animations
 		item->Animation.AnimObjectID = GAME_OBJECT_ID(savedItem->anim_object_id());
+        if (item->Animation.AnimObjectID == item->ObjectNumber)
+            item->Animation.AnimObjectID = item->Roles.AnimationSourceSlot;
 		item->Animation.ActiveState = savedItem->active_state();
 		item->Animation.RequiredState = savedItem->required_state();
 		item->Animation.TargetState = savedItem->target_state();
@@ -2936,7 +2957,7 @@ static void ParseLevel(const Save::SaveGame* s, bool hubMode)
 			item->OffsetBlend.TurnRate = (short)offsetBlend->turn_rate();
 		}
 
-		if (item->ObjectNumber >= ID_SMASH_OBJECT1 && item->ObjectNumber <= ID_SMASH_OBJECT8 &&
+		if (item->GetBehaviour() >= ID_SMASH_OBJECT1 && item->GetBehaviour() <= ID_SMASH_OBJECT8 &&
 			(item->Flags & ONESHOT))
 		{
 			item->MeshBits = 0x00100;
@@ -2957,7 +2978,7 @@ static void ParseLevel(const Save::SaveGame* s, bool hubMode)
 		}
 
 		// Creature data for intelligent items.
-		if (item->ObjectNumber != ID_LARA && item->Status == ITEM_ACTIVE && Objects[item->ObjectNumber].intelligent)
+		if (item->ObjectNumber != ID_LARA && item->Status == ITEM_ACTIVE && Objects[item->GetBehaviour()].intelligent)
 		{
 			EnableEntityAI(i, true, false);
 
@@ -3149,8 +3170,8 @@ static void ParseLevel(const Save::SaveGame* s, bool hubMode)
 			item.Parenting.PrevPose = parent->Pose;
 
 		// Ladder stack data is derived from item poses, so rebuild it now that all poses are restored.
-		if (item.ObjectNumber == ID_LADDER_ONE_SIDED ||
-			item.ObjectNumber == ID_LADDER_DOUBLE_SIDED)
+		if (item.GetBehaviour() == ID_LADDER_ONE_SIDED ||
+			item.GetBehaviour() == ID_LADDER_DOUBLE_SIDED)
 		{
 			item.Data = LadderObject((short)i);
 		}
@@ -3183,6 +3204,12 @@ static void ParseLevel(const Save::SaveGame* s, bool hubMode)
 				room.itemNumbers.push_back(savedItemNumbers->Get(j));
 		}
 	}
+    for (auto& item : g_Level.Items)
+    {
+        if (item.ObjectNumber != ID_NO_OBJECT && std::find(FreeItemSlots.begin(), FreeItemSlots.end(), item.Index) == FreeItemSlots.end() &&
+            !ValidateStructuralLinks(item))
+            throw std::runtime_error("Invalid saved structural link.");
+    }
 }
 
 void SaveGame::Parse(const std::vector<unsigned char>& buffer, bool hubMode)
@@ -3197,12 +3224,11 @@ void SaveGame::Parse(const std::vector<unsigned char>& buffer, bool hubMode)
 
 	const Save::SaveGame* s = Save::GetSaveGame(buffer.data());
 
-	ParseLevel(s, hubMode);
-
 	// Load global type properties.
 	ParseTypeProperties(s->moveable_type_properties(), PropertyHandler::GetMutableMoveableProperties());
 	ParseTypeProperties(s->static_type_properties(), PropertyHandler::GetMutableStaticProperties());
 
+    ParseLevel(s, hubMode);
 	ParseLua(s, hubMode);
 	ParseStatistics(s, hubMode);
 

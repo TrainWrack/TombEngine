@@ -11,6 +11,7 @@
 #include "Game/Lara/lara.h"
 #include "Game/Lara/lara_fire.h"
 #include "Game/misc.h"
+#include "Game/StructuralRoles.h"
 #include "Specific/level.h"
 
 using namespace TEN::Animation;
@@ -28,18 +29,6 @@ namespace TEN::Entities::Creatures::TR1
 		Death
 	};
 
-	const ItemInfo* FindDoppelgangerReferenceItem(const ItemInfo& item, GAME_OBJECT_ID objectID)
-	{
-		for (int i = 0; i < g_Level.NumItems; i++)
-		{
-			const auto& currentItem = g_Level.Items[i];
-			if (currentItem.ObjectNumber == objectID && item.TriggerFlags == currentItem.TriggerFlags)
-				return &currentItem;
-		}
-
-		return nullptr;
-	}
-
 	static int GetWeaponDamage(LaraWeaponType weaponType)
 	{
 		return (Weapons[(int)weaponType].Damage * 10);
@@ -52,12 +41,11 @@ namespace TEN::Entities::Creatures::TR1
 
 		auto& item = g_Level.Items[itemNumber];
 
-		const auto* referenceItem = FindDoppelgangerReferenceItem(item, ID_DOPPELGANGER_ORIGIN);
-		if (referenceItem == nullptr)
-		{
-			TENLog("Doppelganger requires ID_DOPPELGANGER_ORIGIN placed in room center.", LogLevel::Warning);
-			return;
-		}
+        int origin = FindPlacedPart(item, item.Roles.OriginSlot, "OriginSlot", item.TriggerFlags);
+        if (origin == NO_VALUE)
+            return;
+
+        const auto* referenceItem = &g_Level.Items[origin];
 
 		switch ((DoppelgangerFallState)item.ItemFlags[7])
 		{

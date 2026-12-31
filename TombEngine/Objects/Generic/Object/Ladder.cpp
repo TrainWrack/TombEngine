@@ -216,8 +216,8 @@ namespace TEN::Entities::Generic
 
 			auto& item = g_Level.Items[i];
 
-			if (item.ObjectNumber != ID_LADDER_ONE_SIDED &&
-				item.ObjectNumber != ID_LADDER_DOUBLE_SIDED)
+			if (item.GetBehaviour() != ID_LADDER_ONE_SIDED &&
+				item.GetBehaviour() != ID_LADDER_DOUBLE_SIDED)
 			{
 				continue;
 			}
@@ -228,8 +228,8 @@ namespace TEN::Entities::Generic
 			int relYaw = Geometry::GetShortestAngle(item.Pose.Orientation.y, ladderItem.Pose.Orientation.y);
 
 			// Only merge ladders that are horizontally aligned.
-			bool isDoubleSidedPair = (item.ObjectNumber == ID_LADDER_DOUBLE_SIDED &&
-				ladderItem.ObjectNumber == ID_LADDER_DOUBLE_SIDED);
+			bool isDoubleSidedPair = (item.GetBehaviour() == ID_LADDER_DOUBLE_SIDED &&
+				ladderItem.GetBehaviour() == ID_LADDER_DOUBLE_SIDED);
 
 			short flippedYaw = (short)(item.Pose.Orientation.y + ANGLE(180.0f));
 			bool isYawAligned = (abs(relYaw) <= ALIGN_YAW_TOLERANCE ||
@@ -303,7 +303,7 @@ namespace TEN::Entities::Generic
 		_baseItemNumber = lowestItemNumber;
 		_topY = topY - baseShift;
 		_bottomY = bottomY - baseShift;
-		_isDoubleSided = (ladderItem.ObjectNumber == ID_LADDER_DOUBLE_SIDED);
+		_isDoubleSided = (ladderItem.GetBehaviour() == ID_LADDER_DOUBLE_SIDED);
 
 		// A double-sided ladder is symmetric under 180 degrees.
 		if (_isDoubleSided)

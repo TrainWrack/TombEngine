@@ -74,7 +74,7 @@ namespace TEN::Entities::Creatures::TR3
 			return;
 
 		auto* item = &g_Level.Items[itemNumber];
-		auto* object = &Objects[item->ObjectNumber];
+		auto* object = &Objects[item->GetBehaviour()];
 		auto* creature = GetCreatureInfo(item);
 
 		short headingAngle = 0;

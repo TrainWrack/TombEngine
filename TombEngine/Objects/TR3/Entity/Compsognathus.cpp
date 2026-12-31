@@ -126,7 +126,7 @@ namespace TEN::Entities::Creatures::TR3
 					if (SameZone(creature, &targetItem))
 					{
 						float dist = Vector3i::Distance(item->Pose.Position, targetItem.Pose.Position);
-						if (dist < shortestDist && targetItem.ObjectNumber == ID_CORPSE && targetItem.Active &&
+                        if (dist < shortestDist && targetItem.ObjectNumber == item->Roles.CorpseSlot && targetItem.Active &&
 							TriggerActive(&targetItem) && targetItem.ItemFlags[7] == (int)CorpseFlag::Grounded)
 						{
 							cadaverPos = targetItem.Pose.Position.ToVector3();

@@ -132,7 +132,7 @@ namespace TEN::Entities::Creatures::TR3
 			{
 				if (!creature->Alerted)
 				{
-					if (item->ObjectNumber == ID_SWAT_GUN)
+					if (item->GetBehaviour() == ID_SWAT_GUN)
 						SoundEffect(SFX_TR3_AMERCAN_HOY, &item->Pose);
 					else
 						SoundEffect(SFX_TR3_AMERCAN_HOY, &item->Pose);

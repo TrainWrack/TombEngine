@@ -151,14 +151,14 @@ void GameSticksControl(short itemNumber)
 
 				KillItem(SenetPiecesNumber[ActivePiece]);
 
-				if (CheckSenetWinner(number))
+                if (CheckSenetWinner(*item, number))
 				{
 					for (int i = 0; i < g_Level.NumItems; ++i)
 					{
 						auto* item3 = &g_Level.Items[i];
-						if (item3->ObjectNumber >= ID_GAME_PIECE1 && item3->ObjectNumber <= ID_GAME_PIECE3 ||
-							item3->ObjectNumber == ID_ENEMY_PIECE ||
-							item3->ObjectNumber == ID_WHEEL_OF_FORTUNE)
+						if (item3->GetBehaviour() >= ID_GAME_PIECE1 && item3->GetBehaviour() <= ID_GAME_PIECE3 ||
+							item3->GetBehaviour() == ID_ENEMY_PIECE ||
+							item3->GetBehaviour() == ID_WHEEL_OF_FORTUNE)
 						{
 							item3->Flags |= IFLAG_INVISIBLE | IFLAG_ACTIVATION_MASK;
 							RemoveActiveItem(i);
@@ -332,6 +332,9 @@ void SenetPieceExplosionEffect(ItemInfo* item, int color, int speed)
 
 void TriggerItemInRoom(short roomNumber, int object)
 {
+    if (object == ID_NO_OBJECT || roomNumber < 0 || roomNumber >= (int)g_Level.Rooms.size())
+        return;
+
 	for (int itemNumber : g_Level.Rooms[roomNumber].itemNumbers)
 	{
 		auto* item = &g_Level.Items[itemNumber];
@@ -345,7 +348,7 @@ void TriggerItemInRoom(short roomNumber, int object)
 	}
 }
 
-bool CheckSenetWinner(short num)//original TR4 numbers :>
+bool CheckSenetWinner(const ItemInfo& wheel, short num)
 {
 	if (num == 1)
 	{
@@ -354,8 +357,8 @@ bool CheckSenetWinner(short num)//original TR4 numbers :>
 		{
 			if (++i >= 3)
 			{
-				TriggerItemInRoom(0, ID_RAISING_BLOCK2);
-				TriggerItemInRoom(19, ID_RAISING_BLOCK2);
+                TriggerItemInRoom(0, wheel.Roles.RaiseBlockSlot);
+                TriggerItemInRoom(19, wheel.Roles.RaiseBlockSlot);
 				return true;
 			}
 		}
@@ -367,10 +370,10 @@ bool CheckSenetWinner(short num)//original TR4 numbers :>
 		{
 			if (++j >= 6)
 			{
-				TriggerItemInRoom(20, ID_TRAPDOOR1);
-				TriggerItemInRoom(21, ID_TRAPDOOR1);
-				TriggerItemInRoom(22, ID_TRAPDOOR1);
-				TriggerItemInRoom(81, ID_TRAPDOOR1);
+                TriggerItemInRoom(20, wheel.Roles.TrapdoorSlot);
+                TriggerItemInRoom(21, wheel.Roles.TrapdoorSlot);
+                TriggerItemInRoom(22, wheel.Roles.TrapdoorSlot);
+                TriggerItemInRoom(81, wheel.Roles.TrapdoorSlot);
 				return true;
 			}
 		}
@@ -508,7 +511,7 @@ void ControlGodHead(short itemNumber)
 
 void InitializeGamePiece(short itemNumber)
 {
-	if (!SenetPiecesNumber[0])
+    if (g_Level.Items[itemNumber].GetBehaviour() == ID_GAME_PIECE1)
 	{
 		int i;
 		for (i = 1; i < 17; ++i)
@@ -519,17 +522,17 @@ void InitializeGamePiece(short itemNumber)
 		for (i = 0; i < g_Level.NumItems; ++i)
 		{
 			auto* item = &g_Level.Items[i];
-			if (item->ObjectNumber == ID_GAME_PIECE1)
+			if (item->GetBehaviour() == ID_GAME_PIECE1)
 			{
 				SenetPiecesNumber[0] = i;
 				SenetTargetX = item->Pose.Position.x + 1024;
 				SenetTargetZ = item->Pose.Position.z;
 			}
-			else if (item->ObjectNumber == ID_GAME_PIECE2)
+			else if (item->GetBehaviour() == ID_GAME_PIECE2)
 				SenetPiecesNumber[1] = i;
-			else if (item->ObjectNumber == ID_GAME_PIECE3)
+			else if (item->GetBehaviour() == ID_GAME_PIECE3)
 				SenetPiecesNumber[2] = i;
-			else if (item->ObjectNumber == ID_ENEMY_PIECE)
+            else if (item->GetBehaviour() == ID_ENEMY_PIECE && item->TriggerFlags >= 0 && item->TriggerFlags < 3)
 				SenetPiecesNumber[3 + item->TriggerFlags] = i;
 		}
 	}
@@ -540,7 +543,7 @@ void SenetControl(short itemNumber)
 	auto* item = &g_Level.Items[itemNumber];
 
 	if (SenetDisplacement > 0 && item->TriggerFlags != 1)
-		MakeMove(item->ObjectNumber - ID_GAME_PIECE1, SenetDisplacement);
+		MakeMove(item->GetBehaviour() - ID_GAME_PIECE1, SenetDisplacement);
 
 	RemoveActiveItem(itemNumber);
 }

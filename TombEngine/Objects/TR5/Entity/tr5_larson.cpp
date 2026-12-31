@@ -304,7 +304,7 @@ namespace TEN::Entities::Creatures::TR5
 				
 				if (item->Animation.FrameNumber == 0)
 				{
-					if (item->ObjectNumber == ID_PIERRE)
+					if (item->GetBehaviour() == ID_PIERRE)
 					{
 						ShotLara(item, &AI, PierreGunLeft, joint0, 20);
 						ShotLara(item, &AI, PierreGunRight, joint0, 20);
@@ -334,7 +334,7 @@ namespace TEN::Entities::Creatures::TR5
 		else if (item->Animation.ActiveState == STATE_TR5_LARSON_DIE)
 		{
 			// When Larson dies, it activates trigger at start position
-			if (item->ObjectNumber == ID_LARSON &&
+			if (item->GetBehaviour() == ID_LARSON &&
 				TestLastFrame(*item))
 			{
 				short roomNumber = item->ItemFlags[2] & 0xFF;
@@ -354,7 +354,7 @@ namespace TEN::Entities::Creatures::TR5
 		else
 		{
 			// Death.
-			if (item->ObjectNumber == ID_PIERRE)
+			if (item->GetBehaviour() == ID_PIERRE)
 				item->Animation.AnimNumber = ANIMATION_TR5_PIERRE_DIE;
 			else
 				item->Animation.AnimNumber = ANIMATION_TR5_LARSON_DIE;

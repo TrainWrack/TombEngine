@@ -98,7 +98,7 @@ namespace TEN::Entities::TR4
 				item->Animation.ActiveState != TROOP_STATE_KILLED_BY_SCORPION)
 			{
 				if (creature->Enemy &&
-					creature->Enemy->ObjectNumber == ID_BIG_SCORPION &&
+					creature->Enemy->GetBehaviour() == ID_BIG_SCORPION &&
 					item->ItemFlags[0] < 80)
 				{
 					if (creature->Enemy->Animation.AnimNumber == 6)

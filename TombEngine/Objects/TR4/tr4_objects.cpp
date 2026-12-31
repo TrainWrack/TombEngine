@@ -93,7 +93,7 @@ namespace TEN::Entities
 	static void StartEntity(ObjectInfo* obj)
 	{
 		obj = &Objects[ID_SMALL_SCORPION];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeSmallScorpion;
 			obj->control = SmallScorpionControl;
@@ -107,7 +107,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_BIG_SCORPION];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeScorpion;
 			obj->control = ScorpionControl;
@@ -121,7 +121,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_HAMMERHEAD];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeHammerhead;
 			obj->control = HammerheadControl;
@@ -136,7 +136,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_WILD_BOAR];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeWildBoar;
 			obj->control = WildBoarControl;
@@ -152,7 +152,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_DOG];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeTr4Dog;
 			obj->collision = CreatureCollision;
@@ -168,7 +168,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_BAT];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeBat;
 			obj->control = BatControl;
@@ -183,7 +183,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_AHMET];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeAhmet;
 			obj->control = AhmetControl;
@@ -198,9 +198,8 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_BADDY1];
-		if (obj->loaded)
+
 		{
-			AssignObjectMeshSwap(*obj, ID_MESHSWAP_BADDY1, "ID_BADDY1", "ID_MESHSWAP_BADDY1");
 			obj->Initialize = InitializeBaddy;
 			obj->control = BaddyControl;
 			obj->collision = CreatureCollision;
@@ -217,9 +216,8 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_BADDY2];
-		if (obj->loaded)
+
 		{
-			AssignObjectMeshSwap(*obj, ID_MESHSWAP_BADDY2, "ID_BADDY2", "ID_MESHSWAP_BADDY2");
 			obj->Initialize = InitializeBaddy;
 			obj->control = BaddyControl;
 			obj->collision = CreatureCollision;
@@ -237,7 +235,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SAS_CAIRO];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeSas;
 			obj->control = SasControl;
@@ -253,7 +251,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_MUMMY];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeMummy;
 			obj->control = MummyControl;
@@ -268,7 +266,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SKELETON];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeSkeleton;
 			obj->control = SkeletonControl;
@@ -285,7 +283,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_KNIGHT_TEMPLAR];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeKnightTemplar;
 			obj->control = KnightTemplarControl;
@@ -302,7 +300,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_BIG_BEETLE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeBigBeetle;
 			obj->control = BigBeetleControl;
@@ -317,7 +315,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SETHA];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeSeth;
 			obj->control = SethControl;
@@ -333,7 +331,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_DEMIGOD1];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeDemigod;
 			obj->control = DemigodControl;
@@ -350,7 +348,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_DEMIGOD2];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeDemigod;
 			obj->control = DemigodControl;
@@ -366,7 +364,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_DEMIGOD3];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeDemigod;
 			obj->control = DemigodControl;
@@ -382,7 +380,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_JEAN_YVES];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeJeanYves;
 			obj->control = JeanYvesControl;
@@ -392,7 +390,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_TROOPS];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeTroops;
 			obj->control = TroopsControl;
@@ -408,7 +406,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SENTRY_GUN];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeSentryGun;
 			obj->control = ControlSentryGun;
@@ -427,7 +425,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_HARPY];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeHarpy;
 			obj->control = HarpyControl;
@@ -442,7 +440,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_GUIDE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeGuide;
 			obj->control = GuideControl;
@@ -459,7 +457,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_CROCODILE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeCrocodile;
 			obj->control = CrocodileControl;
@@ -478,7 +476,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SPHINX];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeSphinx;
 			obj->control = SphinxControl;
@@ -493,7 +491,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_HORSE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeHorse;
 			obj->collision = ObjectCollision;
@@ -502,7 +500,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_HORSEMAN];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeHorseman;
 			obj->control = HorsemanControl;
@@ -517,7 +515,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_BABOON_NORMAL];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeBaboon;
 			obj->control = BaboonControl;
@@ -531,9 +529,8 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_BABOON_INV];
-		if (obj->loaded)
+
 		{
-			AssignObjectAnimations(*obj, ID_BABOON_NORMAL, "ID_BABOON_INV", "ID_BABOON_NORMAL");
 			obj->Initialize = InitializeBaboon;
 			obj->control = BaboonControl;
 			obj->collision = CreatureCollision;
@@ -546,9 +543,8 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_BABOON_SILENT];
-		if (obj->loaded)
+
 		{
-			AssignObjectAnimations(*obj, ID_BABOON_NORMAL, "ID_BABOON_SILENT", "ID_BABOON_NORMAL");
 			obj->Initialize = InitializeBaboon;
 			obj->control = BaboonControl;
 			obj->collision = CreatureCollision;
@@ -561,7 +557,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_CROCODILE_GOD];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeCrocgod;
 			obj->control = CrocgodControl;
@@ -578,7 +574,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_FIREROPE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeFireRope;
 			obj->control = FireRopeControl;
@@ -586,7 +582,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_LOCUSTS_EMITTER];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeLocustEmitter;
 			obj->control = LocustEmitterControl;
@@ -594,7 +590,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_LOCUSTS];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeLocustEmitter;
 			obj->control = LocustEmitterControl;
@@ -602,35 +598,35 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_WRAITH1];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeWraith;
 			obj->control = WraithControl;
 		}
 
 		obj = &Objects[ID_WRAITH2];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeWraith;
 			obj->control = WraithControl;
 		}
 
 		obj = &Objects[ID_WRAITH3];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeWraith;
 			obj->control = WraithControl;
 		}
 
 		obj = &Objects[ID_WRAITH4];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeWraith;
 			obj->control = WraithControl;
 		}
 
 		obj = &Objects[ID_LITTLE_BEETLE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeBeetleSwarm;
 			obj->control = BeetleSwarmControl;
@@ -638,7 +634,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SAS_DYING];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeInjuredSas;
 			obj->control = InjuredSasControl;
@@ -647,7 +643,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_ENEMY_JEEP];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeEnemyJeep;
 			obj->control = EnemyJeepControl;
@@ -667,7 +663,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_VON_CROY];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeVonCroy;
 			obj->control = VonCroyControl;
@@ -686,7 +682,7 @@ namespace TEN::Entities
 	static void StartObject(ObjectInfo* obj)
 	{
 		obj = &Objects[ID_SAS_DRAG_BLOKE];
-		if (obj->loaded)
+
 		{
 			obj->control = AnimatingControl;
 			obj->collision = SasDragBlokeCollision;
@@ -694,7 +690,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SARCOPHAGUS];
-		if (obj->loaded)
+
 		{
 			obj->control = AnimatingControl;
 			obj->collision = SarcophagusCollision;
@@ -702,7 +698,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_MAPPER];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeMapper;
 			obj->control = MapperControl;
@@ -711,7 +707,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_ELEMENT_PUZZLE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeElementPuzzle;
 			obj->control = ElementPuzzleControl;
@@ -720,7 +716,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SCALES];
-		if (obj->loaded)
+
 		{
 			obj->control = ScalesControl;
 			obj->collision = ScalesCollision;
@@ -728,7 +724,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_STATUE_PLINTH];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeStatuePlinth;
 			obj->collision = CollideStatuePlinth;
@@ -736,7 +732,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_WHEEL_OF_FORTUNE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeGameSticks;
 			obj->control = GameSticksControl;
@@ -750,20 +746,20 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_ENEMY_PIECE];
-		if (obj->loaded)
+
 		{
 			obj->collision = ObjectCollision;
 			obj->SetHitEffect(true);
 		}
 
 		obj = &Objects[ID_GOD_HEAD];
-		if (obj->loaded)
+
 			obj->control = ControlGodHead;
 
 		for (int i = 0; i < 3; i++)
 		{
 			obj = &Objects[ID_GAME_PIECE1 + i];
-			if (obj->loaded)
+
 			{
 				obj->Initialize = InitializeGamePiece;
 				obj->control = SenetControl;
@@ -777,7 +773,7 @@ namespace TEN::Entities
 		InitPickup(obj, ID_CLOCKWORK_BEETLE_COMBO2);
 
 		obj = &Objects[ID_OBELISK];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeObelisk;
 			obj->control = ObeliskControl;
@@ -786,7 +782,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_OBELISK_CAGE];
-		if (obj->loaded)
+
 		{
           obj->Initialize = InitializeObeliskCage;
 			obj->control = ObeliskCageControl;
@@ -795,7 +791,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_WRAITH_TRAP];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeWraithTrap;
 			obj->control = WraithTrapControl;
@@ -804,7 +800,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_BURNING_FLOOR];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeBurningFloor;
 			obj->control = BurningFloorControl;
@@ -813,7 +809,7 @@ namespace TEN::Entities
 		for (int objectID = ID_WATERFALL1; objectID <= ID_WATERFALL6; objectID++)
 		{
 			obj = &Objects[objectID];
-			if (obj->loaded)
+
 				obj->control = nullptr;
 		}
 	}
@@ -821,14 +817,14 @@ namespace TEN::Entities
 	static void StartTrap(ObjectInfo* obj)
 	{
 		obj = &Objects[ID_BURNING_FLOOR];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeBurningFloor;
 			obj->control = BurningFloorControl;
 		}
 
 		obj = &Objects[ID_CHAIN];
-		if (obj->loaded)
+
 		{
 			obj->control = ControlChain;
 			obj->collision = GenericSphereBoxCollision;
@@ -836,7 +832,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_PLOUGH];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializePlough;
 			obj->control = ControlPlough;
@@ -845,7 +841,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_CATWALK_BLADE];
-		if (obj->loaded)
+
 		{
 			obj->control = ControlCatwalkBlade;
 			obj->collision = CollideBlade;
@@ -853,7 +849,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SETH_BLADE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeSethBlade;
 			obj->control = ControlSethBlade;
@@ -862,7 +858,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_PLINTH_BLADE];
-		if (obj->loaded)
+
 		{
 			obj->control = ControlPlinthBlade;
 			obj->collision = CollideBlade;
@@ -870,7 +866,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_BIRD_BLADE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeBirdBlade;
 			obj->control = ControlBirdBlade;
@@ -879,7 +875,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_JOBY_SPIKES];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeJobySpikes;
 			obj->control = ControlJobySpikes;
@@ -887,7 +883,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_MOVING_BLADE];
-		if (obj->loaded)
+
 		{
 			obj->control = ControlMovingBlade;
 			obj->collision = CollideBlade;
@@ -895,7 +891,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SPIKEBALL];
-		if (obj->loaded)
+
 		{
 			obj->control = ControlSpikeball;
 			obj->collision = GenericSphereBoxCollision;
@@ -903,7 +899,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_FLOOR_4BLADES];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeFourBlades;
 			obj->control = ControlFourBlades;
@@ -912,7 +908,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_CEILING_4BLADES];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeFourBlades;
 			obj->control = ControlFourBlades;
@@ -921,7 +917,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_STARGATE];
-		if (obj->loaded)
+
 		{
 			obj->control = StargateControl;
 			obj->collision = StargateCollision;
@@ -929,7 +925,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SLICER_DICER];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeSlicerDicer;
 			obj->control = ControlSlicerDicer;
@@ -938,7 +934,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_MINE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeMine;
 			obj->control = ControlMine;
@@ -946,7 +942,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SPIKY_WALL];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeSpikyWall;
 			obj->control = ControlSpikyWall;
@@ -955,7 +951,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SPIKY_CEILING];
-		if (obj->loaded)
+
 		{
 			obj->control = ControlSpikyCeiling;
 			obj->collision = CollideSpikyCeiling;
@@ -963,7 +959,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_COG];
-		if (obj->loaded)
+
 		{
 			obj->control = ControlCog;
 			obj->collision = CollideCog;
@@ -971,7 +967,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_LARA_DOUBLE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeCreature;
 			obj->control = LaraDoubleControl;
@@ -985,14 +981,14 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_TEETH_SPIKES];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeTeethSpikes;
 			obj->control = ControlTeethSpikes;
 		}
 
 		obj = &Objects[ID_HAMMER];
-		if (obj->loaded)
+
 		{
 			obj->control = ControlHammer;
 			obj->collision = GenericSphereBoxCollision;
@@ -1000,7 +996,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SQUISHY_BLOCK_HORIZONTAL];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeSquishyBlock;
 			obj->control = ControlSquishyBlock;
@@ -1009,7 +1005,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_SQUISHY_BLOCK_VERTICAL];
-		if (obj->loaded)
+
 		{
 			obj->control = ControlFallingSquishyBlock;
 			obj->collision = CollideFallingSquishyBlock;
@@ -1020,7 +1016,7 @@ namespace TEN::Entities
 	static void StartVehicles(ObjectInfo* obj)
 	{
 		obj = &Objects[ID_JEEP];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeJeep;
 			obj->collision = JeepPlayerCollision;
@@ -1029,7 +1025,7 @@ namespace TEN::Entities
 		}
 
 		obj = &Objects[ID_MOTORBIKE];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeMotorbike;
 			obj->collision = MotorbikePlayerCollision;

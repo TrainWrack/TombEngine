@@ -141,7 +141,7 @@ namespace TEN::Entities::Traps
 				{
 					for (auto* itemPtr : collObjects.Items)
 					{
-						if (itemPtr->ObjectNumber >= ID_SMASH_OBJECT1 && itemPtr->ObjectNumber <= ID_SMASH_OBJECT16)
+						if (itemPtr->GetBehaviour() >= ID_SMASH_OBJECT1 && itemPtr->GetBehaviour() <= ID_SMASH_OBJECT16)
 						{
 							TriggerExplosionSparks(itemPtr->Pose.Position.x, itemPtr->Pose.Position.y, itemPtr->Pose.Position.z, 3, -2, 0, itemPtr->RoomNumber);
 							itemPtr->Pose.Position.y -= 128;
@@ -151,9 +151,9 @@ namespace TEN::Entities::Traps
 							SmashObject(itemPtr->Index);
 							KillItem(itemPtr->Index);
 						}
-						else if (itemPtr->ObjectNumber != ID_SWITCH_TYPE7 && itemPtr->ObjectNumber != ID_SWITCH_TYPE8)
+						else if (itemPtr->GetBehaviour() != ID_SWITCH_TYPE7 && itemPtr->GetBehaviour() != ID_SWITCH_TYPE8)
 						{
-							if (Objects[itemPtr->ObjectNumber].intelligent)
+							if (Objects[itemPtr->GetBehaviour()].intelligent)
 								DoExplosiveDamage(*LaraItem, *itemPtr, item, Weapons[(int)LaraWeaponType::GrenadeLauncher].Damage);
 						}
 						else

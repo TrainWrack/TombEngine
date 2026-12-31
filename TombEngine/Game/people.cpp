@@ -131,7 +131,7 @@ bool Targetable(ItemInfo* item, AI_INFO* ai)
 
 	auto origin = Vector3(
 		item->Pose.Position.x,
-		(item->ObjectNumber == ID_SNIPER) ? (item->Pose.Position.y - CLICK(3)) : (item->Pose.Position.y + ((bounds.Y2 + 3 * bounds.Y1) / 4)),
+		(item->GetBehaviour() == ID_SNIPER) ? (item->Pose.Position.y - CLICK(3)) : (item->Pose.Position.y + ((bounds.Y2 + 3 * bounds.Y1) / 4)),
 		item->Pose.Position.z);
 
 	auto target = Vector3(

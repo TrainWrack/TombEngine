@@ -108,7 +108,7 @@ namespace TEN::Entities::Creatures::TR1
 			return;
 
 		auto& item = g_Level.Items[itemNumber];
-		const auto& object = Objects[item.ObjectNumber];
+		const auto& object = Objects[item.GetBehaviour()];
 		auto& creature = *GetCreatureInfo(&item);
 
 		short headingAngle = 0;

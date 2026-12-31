@@ -137,24 +137,13 @@ namespace TEN::Entities::Creatures::TR3
 
 	void ApplyMonkeyMeshSwap(ItemInfo* item, unsigned int swapMask)
 	{
-		auto meshSwapObjectNumber = (item->AIBits == MODIFY) ?
-			ID_MESHSWAP_MONKEY_KEY :
-			ID_MESHSWAP_MONKEY_MEDIPACK;
-
-		const auto& meshSwapObject = Objects[meshSwapObjectNumber];
-		if (!meshSwapObject.loaded)
-		{
-			item->ResetModelToDefault();
-			return;
-		}
-
-		for (int i = 0; i < item->Model.MeshIndex.size(); i++)
-		{
-			if (swapMask & (1 << i))
-				item->Model.MeshIndex[i] = item->Model.BaseMesh + i;
-			else
-				item->Model.MeshIndex[i] = meshSwapObject.meshIndex + i;
-		}
+        auto slot = item->AIBits == MODIFY ? item->Roles.KeyMeshSwapSlot : item->Roles.MedipackMeshSwapSlot;
+        const auto* source = slot == ID_NO_OBJECT ? nullptr : &Objects[slot];
+        for (int i = 0; i < (int)item->Model.MeshIndex.size(); i++)
+        {
+            bool swap = i < 32 && !(swapMask & (1u << i)) && source && i < source->nmeshes;
+            item->Model.MeshIndex[i] = (swap ? source->meshIndex : item->Model.BaseMesh) + i;
+        }
 	}
 
 	void InitializeMonkey(short itemNumber)

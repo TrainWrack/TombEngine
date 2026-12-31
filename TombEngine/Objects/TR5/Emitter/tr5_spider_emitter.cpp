@@ -44,7 +44,6 @@ short GetNextSpider()
 
 void ClearSpiders()
 {
-	if (Objects[ID_SPIDERS_EMITTER].loaded)
 	{
 		memset(Spiders, 0, NUM_SPIDERS * sizeof(SpiderData));
 		NextSpider = 0;
@@ -127,7 +126,6 @@ void SpidersEmitterControl(short itemNumber)
 
 void UpdateSpiders()
 {
-	if (Objects[ID_SPIDERS_EMITTER].loaded)
 	{
 		for (int i = 0; i < NUM_SPIDERS; i++)
 		{

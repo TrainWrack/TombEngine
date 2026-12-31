@@ -271,7 +271,7 @@ void CollectMultiplePickups(int itemNumber)
 	collObjects.Items.push_back(&firstItem);
 	for (auto* itemPtr : collObjects.Items)
 	{
-		if (!Objects[itemPtr->ObjectNumber].isPickup)
+		if (!Objects[itemPtr->GetBehaviour()].isPickup)
 			continue;
 
 		// HACK: Exclude flares and torches from pickup batches.
@@ -307,7 +307,7 @@ void DoPickup(ItemInfo* laraItem)
 	short pickupItemNumber = lara->Context.InteractedItem;
 	auto* pickupItem = &g_Level.Items[pickupItemNumber];
 
-	if (!Objects[pickupItem->ObjectNumber].isPickup)
+	if (!Objects[pickupItem->GetBehaviour()].isPickup)
 		return;
 
 	auto prevOrient = pickupItem->Pose.Orientation;
@@ -827,7 +827,7 @@ void RegeneratePickups()
 		if (item.Status == ITEM_INVISIBLE)
 		{
 			short ammo = 0;
-			switch (item.ObjectNumber)
+			switch (item.GetBehaviour())
 			{
 			case ID_CROSSBOW_AMMO1_ITEM:
 				ammo = lara->Weapons[(int)LaraWeaponType::Crossbow].Ammo[(int)WeaponAmmoType::Ammo1];
@@ -1005,7 +1005,7 @@ void DropPickups(ItemInfo* item, bool disableAlignment)
 		// Therefore, we need to temporarily inject actual room number, so AlignEntityToSurface succeeds.
 
 		pickup->RoomNumber = item->RoomNumber;
-		AlignEntityToSurface(pickup, Vector2(Objects[pickup->ObjectNumber].radius));
+		AlignEntityToSurface(pickup, Vector2(pickup->GetRadius()));
 		pickup->RoomNumber = NO_VALUE;
 		pickup->Flags |= IFLAG_TRIGGERED;
 
@@ -1092,9 +1092,9 @@ const GameBoundingBox* FindPlinth(ItemInfo* item)
 		for (auto& itemLosEntry : coll.Items)
 		{
 			auto& currentItem = *itemLosEntry.Item;
-			auto& object = Objects[currentItem.ObjectNumber];
+			auto& object = Objects[currentItem.GetBehaviour()];
 
-			if (!object.isPickup && (currentItem.ObjectNumber != ID_HIGH_OBJECT1 || currentItem.ItemFlags[0] == 5))
+			if (!object.isPickup && (currentItem.GetBehaviour() != ID_HIGH_OBJECT1 || currentItem.ItemFlags[0] == 5))
 				return &GetFrame(g_Level.Items[currentItem.Index]).BoundingBox;
 		}
 	}
@@ -1152,7 +1152,7 @@ void InitializePickup(short itemNumber)
 					item->Pose.Position.y = pointColl.GetFloorHeight() - bounds.Y2;
 				}
 
-				AlignEntityToSurface(item, Vector2(Objects[item->ObjectNumber].radius));
+				AlignEntityToSurface(item, Vector2(item->GetRadius()));
 			}
 		}
 		
@@ -1170,14 +1170,14 @@ void InitializePickup(short itemNumber)
 void InitializeSearchObject(short itemNumber)
 {
 	auto* item = &g_Level.Items[itemNumber];
-	if (item->ObjectNumber == ID_SEARCH_OBJECT1)
+	if (item->GetBehaviour() == ID_SEARCH_OBJECT1)
 	{
 		item->SetMeshSwapFlags(ALL_JOINT_BITS);
 		item->MeshBits = 7;
 	}
-	else if (item->ObjectNumber == ID_SEARCH_OBJECT2)
+	else if (item->GetBehaviour() == ID_SEARCH_OBJECT2)
 		item->MeshBits = 2;
-	else if (item->ObjectNumber == ID_SEARCH_OBJECT4)
+	else if (item->GetBehaviour() == ID_SEARCH_OBJECT4)
 	{
 		item->ItemFlags[1] = -1;
 		item->MeshBits = 9;
@@ -1199,13 +1199,13 @@ void SearchObjectCollision(short itemNumber, ItemInfo* laraItem, CollisionInfo* 
 		laraItem->Animation.ActiveState == LS_IDLE &&
 		laraItem->Animation.AnimNumber == LA_STAND_IDLE &&
 		lara->Control.HandStatus == HandStatus::Free &&
-		((item->Status == ITEM_NOT_ACTIVE && item->ObjectNumber != ID_SEARCH_OBJECT4) || !item->ItemFlags[0])) ||
+		((item->Status == ITEM_NOT_ACTIVE && item->GetBehaviour() != ID_SEARCH_OBJECT4) || !item->ItemFlags[0])) ||
 		(lara->Control.IsMoving && lara->Context.InteractedItem == itemNumber))
 	{
-		int objectNumber = (item->ObjectNumber - ID_SEARCH_OBJECT1);
+		int objectNumber = (item->GetBehaviour() - ID_SEARCH_OBJECT1);
 
 		auto bounds = GameBoundingBox(item);
-		if (item->ObjectNumber != ID_SEARCH_OBJECT1)
+		if (item->GetBehaviour() != ID_SEARCH_OBJECT1)
 		{
 			SOBounds.BoundingBox.X1 = bounds.X1 - CLICK(0.5f);
 			SOBounds.BoundingBox.X2 = bounds.X2 + CLICK(0.5f);
@@ -1231,7 +1231,7 @@ void SearchObjectCollision(short itemNumber, ItemInfo* laraItem, CollisionInfo* 
 				lara->Control.IsMoving = false;
 				lara->Control.HandStatus = HandStatus::Busy;
 
-				if (item->ObjectNumber == ID_SEARCH_OBJECT4)
+				if (item->GetBehaviour() == ID_SEARCH_OBJECT4)
 					item->ItemFlags[0] = 1;
 				else
 				{
@@ -1264,9 +1264,9 @@ void SearchObjectControl(short itemNumber)
 {
 	auto* item = &g_Level.Items[itemNumber];
 
-	int objectNumber = (item->ObjectNumber - ID_SEARCH_OBJECT1);
+	int objectNumber = (item->GetBehaviour() - ID_SEARCH_OBJECT1);
 
-	if (item->ObjectNumber != ID_SEARCH_OBJECT4 || item->ItemFlags[0] == 1)
+	if (item->GetBehaviour() != ID_SEARCH_OBJECT4 || item->ItemFlags[0] == 1)
 		AnimateItem(item);
 
 	int frameNumber = item->Animation.FrameNumber;
@@ -1279,7 +1279,7 @@ void SearchObjectControl(short itemNumber)
 	
 	if (item->Status == ITEM_DEACTIVATED)
 	{
-		if (item->ObjectNumber == ID_SEARCH_OBJECT4)
+		if (item->GetBehaviour() == ID_SEARCH_OBJECT4)
 		{
 			item->Status = ITEM_ACTIVE;
 			item->ItemFlags[0] = 0;

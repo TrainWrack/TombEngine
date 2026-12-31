@@ -284,7 +284,7 @@ namespace TEN::Effects::Boss
 	{
 		short flags = 0;
 
-		if (item.ObjectNumber == ID_PUNA_BOSS && Objects[ID_LIZARD].loaded)		
+        if (item.GetBehaviour() == ID_PUNA_BOSS && item.Roles.LizardSlot != ID_NO_OBJECT)
 			flags |= (short)BossFlagValue::Lizard;
 		
 		// The following are only for aesthetics.

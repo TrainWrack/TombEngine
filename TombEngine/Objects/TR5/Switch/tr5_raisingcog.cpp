@@ -27,10 +27,10 @@ void InitializeRaisingCog(short itemNumber)
 		{
 			auto* currentItem = &g_Level.Items[itemNos[i]];
 
-			if (currentItem->ObjectNumber == ID_TRIGGER_TRIGGERER)
+            if (currentItem->ObjectNumber == item->Roles.TriggererSlot)
 				item->ItemFlags[1] = currentItem->RoomNumber;
 
-			if (currentItem->ObjectNumber == ID_PULLEY || currentItem->ObjectNumber == ID_TRIGGER_TRIGGERER)
+            if (currentItem->ObjectNumber == item->Roles.PulleySlot || currentItem->ObjectNumber == item->Roles.TriggererSlot)
 			{
 				currentItem->ItemFlags[1] = 1;
 				// FIXME: no more hardcoding!
@@ -66,7 +66,7 @@ void RaisingCogControl(short itemNumber)
 						{
 							auto* currentItem = &g_Level.Items[itemNos[i]];
 
-							if (item->ObjectNumber == ID_PULLEY)
+                            if (currentItem->ObjectNumber == item->Roles.PulleySlot)
 							{
 								if (currentItem->RoomNumber == item->ItemFlags[1])
 								{
@@ -76,7 +76,7 @@ void RaisingCogControl(short itemNumber)
 								else
 									currentItem->ItemFlags[1] = 1;
 							}
-							else if (item->ObjectNumber == ID_TRIGGER_TRIGGERER)
+                            else if (currentItem->ObjectNumber == item->Roles.TriggererSlot)
 							{
 								AddActiveItem(itemNos[i]);
 								currentItem->Status = ITEM_ACTIVE;

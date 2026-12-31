@@ -257,7 +257,7 @@ namespace TEN::Control::Volumes
 		{
 			TestVolumes(item.RoomNumber, box, ActivatorFlags::Player, itemNumber);
 		}
-		else if (Objects[item.ObjectNumber].intelligent)
+		else if (Objects[item.GetBehaviour()].intelligent)
 		{
 			TestVolumes(item.RoomNumber, box, ActivatorFlags::NPC, itemNumber);
 		}

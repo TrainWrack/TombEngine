@@ -22,9 +22,9 @@ void ProcessShootSwitch(ItemInfo* item)
 	if (item->Flags & IFLAG_SWITCH_ONESHOT)
 		return;
 
-	bool isLegacyShootSwitch = item->ObjectNumber == ID_SHOOT_SWITCH2 && item->TriggerFlags == 444;
+	bool isLegacyShootSwitch = item->GetBehaviour() == ID_SHOOT_SWITCH2 && item->TriggerFlags == 444;
 
-	if (item->ObjectNumber == ID_SHOOT_SWITCH1 || isLegacyShootSwitch)
+	if (item->GetBehaviour() == ID_SHOOT_SWITCH1 || isLegacyShootSwitch)
 		ExplodeItemNode(item, Objects[item->ObjectNumber].nmeshes - 1, 0, 64);
 
 	if (isLegacyShootSwitch)
@@ -71,6 +71,6 @@ void ShootSwitchCollision(short itemNumber, ItemInfo* laraItem, CollisionInfo* c
 {
 	auto* switchItem = &g_Level.Items[itemNumber];
 
-	if (switchItem->ObjectNumber == ID_SHOOT_SWITCH1 && !(switchItem->MeshBits & 1))
+	if (switchItem->GetBehaviour() == ID_SHOOT_SWITCH1 && !(switchItem->MeshBits & 1))
 		switchItem->Status = ITEM_INVISIBLE;
 }

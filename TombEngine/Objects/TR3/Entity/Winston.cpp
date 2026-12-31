@@ -307,13 +307,13 @@ namespace TEN::Entities::Creatures::TR3
 
 	void HitWinston(ItemInfo& target, ItemInfo& source, std::optional<GameVector> pos, int damage, bool isExplosive, int jointIndex)
 	{
-		const auto& object = Objects[target.ObjectNumber];
+		const auto& object = Objects[target.GetBehaviour()];
 
 		if (pos.has_value())
 		{
 			DoItemHit(&target, damage, isExplosive, false);
 
-			if (object.hitEffect == HitEffect::Richochet)
+			if (target.GetHitEffect() == HitEffect::Richochet)
 			{
 				TriggerRicochetSpark(*pos, source.Pose.Orientation.y, false);
 				SoundEffect(SFX_TR3_WINSTON_CUPS, &target.Pose);

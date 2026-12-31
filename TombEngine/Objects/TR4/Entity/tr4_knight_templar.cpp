@@ -73,7 +73,7 @@ namespace TEN::Entities::TR4
 			return;
 
 		auto* item = &g_Level.Items[itemNumber];
-		auto* object = &Objects[item->ObjectNumber];
+		auto* object = &Objects[item->GetBehaviour()];
 		auto* creature = GetCreatureInfo(item);
 
 		short angle = 0;
@@ -96,8 +96,8 @@ namespace TEN::Entities::TR4
 		}
 
 		// Knight is immortal.
-		if (item->HitPoints < object->HitPoints)
-			item->HitPoints = object->HitPoints;
+		if (item->HitPoints < item->GetStartingHP())
+			item->HitPoints = item->GetStartingHP();
 
 		if (item->AIBits)
 			GetAITarget(creature);

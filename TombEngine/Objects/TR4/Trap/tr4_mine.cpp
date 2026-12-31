@@ -63,7 +63,7 @@ namespace TEN::Entities::Traps
 			{
 				auto* currentItem = &g_Level.Items[currentItemNumber];
 
-				if (currentItem->ObjectNumber == ID_SENTRY_GUN)
+                if (currentItem != &item && currentItem->ObjectNumber == item.Roles.SentrySlot)
 					currentItem->MeshBits &= ~0x40;
 			}
 
@@ -126,7 +126,7 @@ namespace TEN::Entities::Traps
 				auto* currentItem = &g_Level.Items[i];
 
 				// Explode other mines.
-				if (currentItem->ObjectNumber == ID_MINE &&
+				if (currentItem->GetBehaviour() == ID_MINE &&
 					currentItem->Status != ITEM_INVISIBLE &&
 					currentItem->TriggerFlags == 0)
 				{

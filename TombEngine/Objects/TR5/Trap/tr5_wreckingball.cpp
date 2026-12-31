@@ -18,6 +18,7 @@
 #include "Game/Lara/lara.h"
 #include "Game/room.h"
 #include "Game/Setup.h"
+#include "Game/StructuralRoles.h"
 #include "Scripting/Include/Flow/ScriptInterfaceFlowHandler.h"
 #include "Scripting/Internal/TEN/Properties/PropertyHandler.h"
 #include "Scripting/Internal/TEN/Properties/PropertyNames.h"
@@ -168,7 +169,7 @@ namespace TEN::Entities::Traps
 
 		short anchorNumber = item.ItemFlags[0];
 		if (anchorNumber >= 0 && anchorNumber < g_Level.Items.size() &&
-			g_Level.Items[anchorNumber].ObjectNumber == ID_WRECKING_BALL_ANCHOR)
+            g_Level.Items[anchorNumber].ObjectNumber == item.Roles.AnchorSlot)
 		{
 			state.BaseObject = anchorNumber;
 		}
@@ -193,7 +194,7 @@ namespace TEN::Entities::Traps
 	{
 		for (const auto& candidate : g_Level.Items)
 		{
-			if (candidate.ObjectNumber != ID_WRECKING_BALL_CHAIN ||
+            if (candidate.ObjectNumber != item.Roles.ChainSlot || (candidate.Flags & IFLAG_KILLED) ||
 				candidate.ItemFlags[0] != item.Index ||
 				candidate.ItemFlags[1] != WRECKINGBALL_COMPANION_MARKER)
 			{
@@ -211,11 +212,65 @@ namespace TEN::Entities::Traps
 		}
 	}
 
-	static short FindOrCreateWreckingBallAnchor(ItemInfo& item)
+    static bool OwnsPart(const ItemInfo& item, int index, GAME_OBJECT_ID slot)
+    {
+        if (index < 0 || index >= (int)g_Level.Items.size())
+            return false;
+
+        const auto& part = g_Level.Items[index];
+        return part.ObjectNumber == slot && part.ItemFlags[0] == item.Index &&
+            part.ItemFlags[1] == WRECKINGBALL_COMPANION_MARKER && !(part.Flags & IFLAG_KILLED);
+    }
+
+    bool ValidateWreckingBallLinks(ItemInfo& item)
+    {
+        auto& state = WreckingBallStates[(short)item.Index];
+        RestoreWreckingBallState(item, state);
+        if (!OwnsPart(item, state.BaseObject, item.Roles.AnchorSlot))
+            return false;
+
+        for (const auto& part : g_Level.Items)
+        {
+            if (!OwnsPart(item, part.Index, item.Roles.ChainSlot))
+                continue;
+
+            int ordinal = part.ItemFlags[2];
+            if (ordinal < 0 || ordinal >= MAX_CHAIN_LINKS)
+                return false;
+
+            if ((int)state.Links.size() <= ordinal)
+                state.Links.resize(ordinal + 1, NO_VALUE);
+
+            if (state.Links[ordinal] != NO_VALUE)
+                return false;
+
+            state.Links[ordinal] = (short)part.Index;
+        }
+
+        return true;
+    }
+
+    void ReleaseWreckingBallLinks(ItemInfo& item)
+    {
+        WreckingBallStates.erase((short)item.Index);
+        for (auto& part : g_Level.Items)
+        {
+            if (!OwnsPart(item, part.Index, item.Roles.AnchorSlot) && !OwnsPart(item, part.Index, item.Roles.ChainSlot))
+                continue;
+
+            part.ItemFlags[1] = 0;
+            if (part.Index >= g_Level.NumItems)
+                KillItem(part.Index);
+            else
+                part.Status = ITEM_INVISIBLE;
+        }
+    }
+
+    static short FindOrCreateWreckingBallAnchor(ItemInfo& item)
 	{
 		for (auto& candidate : g_Level.Items)
 		{
-			if (candidate.ObjectNumber == ID_WRECKING_BALL_ANCHOR &&
+            if (candidate.ObjectNumber == item.Roles.AnchorSlot &&
 				candidate.ItemFlags[0] == item.Index &&
 				candidate.ItemFlags[1] == WRECKINGBALL_COMPANION_MARKER)
 			{
@@ -228,7 +283,7 @@ namespace TEN::Entities::Traps
 		for (int i = 0; i < g_Level.NumItems; i++)
 		{
 			auto& candidate = g_Level.Items[i];
-			if (candidate.ObjectNumber != ID_WRECKING_BALL_ANCHOR ||
+            if (candidate.ObjectNumber != item.Roles.AnchorSlot || (candidate.Flags & IFLAG_KILLED) ||
 				candidate.ItemFlags[1] == WRECKINGBALL_COMPANION_MARKER)
 			{
 				continue;
@@ -242,7 +297,7 @@ namespace TEN::Entities::Traps
 			}
 		}
 
-		short anchorNumber = (closestAnchor >= 0) ? (short)closestAnchor : SpawnItem(item, ID_WRECKING_BALL_ANCHOR);
+        short anchorNumber = (closestAnchor >= 0) ? (short)closestAnchor : SpawnStructuralPart(item, item.Roles.AnchorSlot, ID_WRECKING_BALL_ANCHOR);
 		if (anchorNumber >= 0)
 		{
 			auto& anchor = g_Level.Items[anchorNumber];
@@ -264,7 +319,7 @@ namespace TEN::Entities::Traps
 		for (int i = 0; i < g_Level.NumItems; i++)
 		{
 			auto& candidate = g_Level.Items[i];
-			if (candidate.ObjectNumber != ID_WRECKING_BALL_CHAIN ||
+            if (candidate.ObjectNumber != item.Roles.ChainSlot || (candidate.Flags & IFLAG_KILLED) ||
 				candidate.ItemFlags[1] == WRECKINGBALL_COMPANION_MARKER)
 			{
 				continue;
@@ -787,9 +842,9 @@ namespace TEN::Entities::Traps
 
 	// Distance from the anchor (ceiling) to the ball's center when the ball is fully raised: the anchor
 	// mesh plus the ball mesh.
-	static int GetBallHangOffsetY()
+    static int GetBallHangOffsetY(const ItemInfo& item)
 	{
-		return GameBoundingBox(ID_WRECKING_BALL_ANCHOR).GetHeight() + GameBoundingBox(ID_WRECKING_BALL).GetHeight();
+        return GameBoundingBox(item.Roles.AnchorSlot).GetHeight() + GameBoundingBox(item.ObjectNumber).GetHeight();
 	}
 
 	static void EnsureWreckingBallLinks(ItemInfo& item, WreckingBallState& state, int requiredCount)
@@ -801,14 +856,13 @@ namespace TEN::Entities::Traps
 			if (i < (int)state.Links.size())
 			{
 				short linkNumber = state.Links[i];
-				if (linkNumber >= 0 && linkNumber < (int)g_Level.Items.size() &&
-					g_Level.Items[linkNumber].ObjectNumber == ID_WRECKING_BALL_CHAIN)
+                if (OwnsPart(item, linkNumber, item.Roles.ChainSlot))
 				{
 					continue;
 				}
 			}
 
-			short linkNumber = SpawnItem(item, ID_WRECKING_BALL_CHAIN);
+            short linkNumber = SpawnStructuralPart(item, item.Roles.ChainSlot, ID_WRECKING_BALL_CHAIN);
 			if (linkNumber < 0)
 				break;
 
@@ -836,7 +890,7 @@ namespace TEN::Entities::Traps
 		// The ball's mesh 0 marks where the lowest chain segment attaches. Segments are stacked upward
 		// from it, so the whole chain travels with the ball through every movement phase.
 		auto ballJoint = GetJointPosition(&item, 0).ToVector3();
-		auto anchorJoint = anchor.Pose.Position.ToVector3() + GetChainLinkEndOffset(GameBoundingBox(ID_WRECKING_BALL_ANCHOR), false);
+        auto anchorJoint = anchor.Pose.Position.ToVector3() + GetChainLinkEndOffset(GameBoundingBox(item.Roles.AnchorSlot), false);
 
 		// The chain spans the line between the anchor and the ball. It is slanted whenever the ball's
 		// attachment point is shifted sideways, which happens when the ball rests on a slope.
@@ -844,7 +898,7 @@ namespace TEN::Entities::Traps
 		float chainLength = chainVector.Length();
 		auto chainDir = (chainLength > EPSILON) ? (chainVector / chainLength) : Vector3(0.0f, -1.0f, 0.0f);
 
-		auto linkBounds = GameBoundingBox(ID_WRECKING_BALL_CHAIN);
+        auto linkBounds = GameBoundingBox(item.Roles.ChainSlot);
 		int linkHeight = std::max(linkBounds.GetHeight(), 1);
 
 		// A segment is only added above the previous one once the existing stack no longer covers the
@@ -858,14 +912,14 @@ namespace TEN::Entities::Traps
 
 		// While the ball is winched all the way up, the lowest segment overlaps its attachment point and
 		// is not needed, so it is hidden along with the segments reaching above the anchor.
-		bool isRetracted = (item.Pose.Position.y <= (anchor.Pose.Position.y + GetBallHangOffsetY()));
+        bool isRetracted = (item.Pose.Position.y <= (anchor.Pose.Position.y + GetBallHangOffsetY(item)));
 		int firstVisibleIndex = isRetracted ? 1 : 0;
 
 		for (int i = 0; i < totalLinks; i++)
 		{
 			short linkNumber = state.Links[i];
-			if (linkNumber < 0)
-				continue;
+            if (!OwnsPart(item, linkNumber, item.Roles.ChainSlot))
+                continue;
 
 			auto& link = g_Level.Items[linkNumber];
 
@@ -1202,7 +1256,7 @@ namespace TEN::Entities::Traps
 		}
 
 		auto& anchor = g_Level.Items[state.BaseObject];
-		int   targetY = anchor.Pose.Position.y + GetBallHangOffsetY();
+        int   targetY = anchor.Pose.Position.y + GetBallHangOffsetY(item);
 
 		item.Animation.Velocity.y -= 3;
 		item.Pose.Position.y += item.Animation.Velocity.y;
@@ -1265,7 +1319,7 @@ namespace TEN::Entities::Traps
 		// chain snap to new positions instead of gliding, causing visible jitter at high frame rates.
 		for (short link : state.Links)
 		{
-			if (link >= 0)
+            if (OwnsPart(item, link, item.Roles.ChainSlot))
 			{
 				g_Level.Items[link].DisableInterpolation = false;
 				SetItemInvisible(g_Level.Items[link]);
@@ -1279,7 +1333,7 @@ namespace TEN::Entities::Traps
 		{
 			TENLog(
 				"WreckingBall ERROR: Failed to create the required anchor object. "
-				"Anchor ID=" + std::to_string(ID_WRECKING_BALL_ANCHOR),
+                "Anchor ID=" + std::to_string(item.Roles.AnchorSlot),
 				LogLevel::Error);
 
 			SetItemInvisible(item);
@@ -1292,7 +1346,7 @@ namespace TEN::Entities::Traps
 		anchor.Pose.Position.z = item.Pose.Position.z;
 		anchor.Pose.Position.y = pointColl.GetCeilingHeight();
 
-		item.Pose.Position.y = pointColl.GetCeilingHeight() + GetBallHangOffsetY();
+        item.Pose.Position.y = pointColl.GetCeilingHeight() + GetBallHangOffsetY(item);
 
 		if (pointColl.GetRoomNumber() != item.RoomNumber)
 			ItemNewRoom(itemNumber, pointColl.GetRoomNumber());
@@ -1318,12 +1372,8 @@ namespace TEN::Entities::Traps
 			RestoreOrAssignWreckingBallLinks(item, state);
 		}
 
-		if (state.BaseObject >= 0 && state.BaseObject < g_Level.Items.size())
-		{
-			auto& anchor = g_Level.Items[state.BaseObject];
-			anchor.ItemFlags[0] = itemNumber;
-			anchor.ItemFlags[1] = WRECKINGBALL_COMPANION_MARKER;
-		}
+        if (!OwnsPart(item, state.BaseObject, item.Roles.AnchorSlot))
+            state.BaseObject = NO_VALUE;
 
 		// Re-initialize alarm flash timing after savegame load if needed.
 		if (state.AlarmFlashPeriod <= 0)
@@ -1347,7 +1397,7 @@ namespace TEN::Entities::Traps
 		{
 			for (short link : state.Links)
 			{
-				if (link >= 0)
+                if (OwnsPart(item, link, item.Roles.ChainSlot))
 					SetItemInvisible(g_Level.Items[link]);
 			}
 			StoreWreckingBallState(item, state);

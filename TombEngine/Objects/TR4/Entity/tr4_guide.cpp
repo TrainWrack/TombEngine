@@ -11,6 +11,7 @@
 #include "Game/Lara/lara.h"
 #include "Game/misc.h"
 #include "Game/Setup.h"
+#include "Game/StructuralRoles.h"
 #include "Sound/sound.h"
 #include "Specific/level.h"
 
@@ -110,7 +111,6 @@ namespace TEN::Entities::TR4
 
 		auto* item = &g_Level.Items[itemNumber];
 		auto* creature = GetCreatureInfo(item);
-		auto* object = &Objects[item->ObjectNumber];
 
 		short angle = 0;
 		short tilt = 0;
@@ -202,7 +202,7 @@ namespace TEN::Entities::TR4
 				}
 
 				auto* currentItem = &g_Level.Items[currentCreature->ItemNumber];
-				if (currentItem->ObjectNumber != ID_GUIDE &&
+				if (currentItem->GetBehaviour() != ID_GUIDE &&
 					abs(currentItem->Pose.Position.y - item->Pose.Position.y) <= 512)
 				{
 					dx = currentItem->Pose.Position.x - item->Pose.Position.x;
@@ -218,7 +218,7 @@ namespace TEN::Entities::TR4
 						distance < SQUARE(BLOCK(2)) &&
 						(abs(dy) < CLICK(1) ||
 							laraAI.distance < SQUARE(BLOCK(2)) ||
-							currentItem->ObjectNumber == ID_DOG)) // Here to add more entities as target.
+							currentItem->GetBehaviour() == ID_DOG)) // Here to add more entities as target.
 					{
 						foundEnemy = currentItem;
 						minDistance = distance;
@@ -666,8 +666,7 @@ namespace TEN::Entities::TR4
 				{
 					auto* currentItem = &g_Level.Items[itemNumber];
 
-					if (currentItem->ObjectNumber >= ID_ANIMATING1 &&
-						currentItem->ObjectNumber <= ID_ANIMATING15 &&
+                    if (currentItem != item && MatchesPropSlot(item->Roles.TorchPropSlot, currentItem->ObjectNumber) &&
 						trunc(item->Pose.Position.x) == trunc(currentItem->Pose.Position.x) &&
 						trunc(item->Pose.Position.z) == trunc(currentItem->Pose.Position.z))
 					{

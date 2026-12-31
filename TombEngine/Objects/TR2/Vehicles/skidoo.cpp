@@ -160,16 +160,16 @@ namespace TEN::Entities::Vehicles
 		switch (mountType)
 		{
 		case VehicleMountType::LevelStart:
-			SetAnimationFromSlot(*laraItem, ID_SNOWMOBILE_LARA_ANIMS, SKIDOO_ANIM_IDLE);
+			SetAnimationFromSlot(*laraItem, skidooItem->Roles.RiderAnimationSlot, SKIDOO_ANIM_IDLE);
 			break;
 
 		case VehicleMountType::Left:
-			SetAnimationFromSlot(*laraItem, ID_SNOWMOBILE_LARA_ANIMS, SKIDOO_ANIM_MOUNT_LEFT);
+			SetAnimationFromSlot(*laraItem, skidooItem->Roles.RiderAnimationSlot, SKIDOO_ANIM_MOUNT_LEFT);
 			break;
 
 		default:
 		case VehicleMountType::Right:
-			SetAnimationFromSlot(*laraItem, ID_SNOWMOBILE_LARA_ANIMS, SKIDOO_ANIM_MOUNT_RIGHT);
+			SetAnimationFromSlot(*laraItem, skidooItem->Roles.RiderAnimationSlot, SKIDOO_ANIM_MOUNT_RIGHT);
 			break;
 		}
 
@@ -351,15 +351,12 @@ namespace TEN::Entities::Vehicles
 			skidoo->Pitch = 0;
 		}
 
-		if (skidoo->TrackMesh == NO_VALUE)
-		{
-			skidooItem->Model.MeshIndex[1] = skidooItem->Model.BaseMesh + 1;
-		}
-		else if (Objects[GAME_OBJECT_ID::ID_SNOWMOBILE_TRACKS].loaded &&
-				 Objects[GAME_OBJECT_ID::ID_SNOWMOBILE_TRACKS].nmeshes > skidoo->TrackMesh)
-		{
-			skidooItem->Model.MeshIndex[1] = Objects[GAME_OBJECT_ID::ID_SNOWMOBILE_TRACKS].meshIndex + skidoo->TrackMesh;
-		}
+        if (skidooItem->Model.MeshIndex.size() > 1)
+        {
+            auto slot = skidooItem->Roles.TrackMeshSlot;
+            skidooItem->Model.MeshIndex[1] = (skidoo->TrackMesh == NO_VALUE || slot == ID_NO_OBJECT) ?
+                skidooItem->Model.BaseMesh + 1 : Objects[slot].meshIndex + skidoo->TrackMesh;
+        }
 
 		skidooItem->Floor = height;
 
@@ -506,7 +503,7 @@ namespace TEN::Entities::Vehicles
 			skidooItem->Pose.Position.y != skidooItem->Floor &&
 			!dead)
 		{
-			SetAnimationFromSlot(*laraItem, ID_SNOWMOBILE_LARA_ANIMS, SKIDOO_ANIM_LEAP_START);
+			SetAnimationFromSlot(*laraItem, skidooItem->Roles.RiderAnimationSlot, SKIDOO_ANIM_LEAP_START);
 		}
 		else if (laraItem->Animation.ActiveState != SKIDOO_STATE_FALL &&
 			collide && !dead)
@@ -518,7 +515,7 @@ namespace TEN::Entities::Vehicles
 				else
 					SoundEffect(SFX_TR2_VEHICLE_IMPACT2, &skidooItem->Pose);
 
-				SetAnimationFromSlot(*laraItem, ID_SNOWMOBILE_LARA_ANIMS, collide);
+				SetAnimationFromSlot(*laraItem, skidooItem->Roles.RiderAnimationSlot, collide);
 			}
 		}
 		else

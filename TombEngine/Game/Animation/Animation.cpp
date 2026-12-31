@@ -411,7 +411,7 @@ namespace TEN::Animation
 
 	const AnimData& GetAnimData(const ObjectInfo& object, int animNumber)
 	{
-		if (object.Animations.size() > animNumber)
+		if (animNumber >= 0 && animNumber < (int)object.Animations.size())
 			return object.Animations[animNumber];
 
 		// Object has no animations at all (e.g. virtual objects like ID_BODY_PART). Return a static,
@@ -533,7 +533,7 @@ namespace TEN::Animation
 		}
 
 		// Always return object's root position if it's invisible. Joint position can't be predicted otherwise since it's not animated.
-		if (incorrectBone || Objects[item.ObjectNumber].Hidden || item.Status == ITEM_INVISIBLE)
+		if (incorrectBone || Objects[item.GetBehaviour()].Hidden || item.Status == ITEM_INVISIBLE)
 			return Geometry::TranslatePoint(item.Pose.Position, item.Pose.Orientation, relOffset);
 
 		// Use matrices done in renderer to transform relative offset.
@@ -625,21 +625,26 @@ namespace TEN::Animation
 		item.Animation.TargetState = anim.StateID;
 	}
 
+    static GAME_OBJECT_ID GetAnimationSource(const ItemInfo& item)
+    {
+        return item.Roles.AnimationSourceSlot == ID_NO_OBJECT ? item.ObjectNumber : item.Roles.AnimationSourceSlot;
+    }
+
 	void SetAnimation(ItemInfo& item, int animNumber, int frameNumber, int blendFrameCount, const BezierCurve2& blendCurve)
 	{
-		SetAnimationFromSlot(item, item.ObjectNumber, animNumber, frameNumber, blendFrameCount, blendCurve);
+		SetAnimationFromSlot(item, GetAnimationSource(item), animNumber, frameNumber, blendFrameCount, blendCurve);
 	}
 
 	void SetAnimation(ItemInfo* item, int animNumber, int frameNumber, int blendFrameCount, const BezierCurve2& blendCurve)
 	{
-		SetAnimationFromSlot(*item, item->ObjectNumber, animNumber, frameNumber, blendFrameCount, blendCurve);
+		SetAnimation(*item, animNumber, frameNumber, blendFrameCount, blendCurve);
 	}
 
 	void SetExtendedAnimation(ItemInfo& item, int rawAnimNumber)
 	{
 		constexpr int ANIM_NUMBER_MAX = 1000;
 
-		int nativeAnimCount = (int)Objects[item.ObjectNumber].Animations.size();
+		int nativeAnimCount = (int)Objects[GetAnimationSource(item)].Animations.size();
 		rawAnimNumber = std::abs(rawAnimNumber);
 
 		if (rawAnimNumber < nativeAnimCount)

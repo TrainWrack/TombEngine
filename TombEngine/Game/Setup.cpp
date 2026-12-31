@@ -42,12 +42,13 @@ StaticHandler Statics;
 
 void ObjectHandler::Initialize() 
 { 
-	std::memset(_objects, 0, sizeof(ObjectInfo) * GAME_OBJECT_ID::ID_NUMBER_OBJECTS);
+	for (auto& object : _objects)
+        object = ObjectInfo{};
 }
 
 bool ObjectHandler::CheckID(GAME_OBJECT_ID objectID, bool isSilent)
 {
-	if (objectID == GAME_OBJECT_ID::ID_NO_OBJECT || objectID >= GAME_OBJECT_ID::ID_NUMBER_OBJECTS)
+	if (objectID < 0 || objectID >= GAME_OBJECT_ID::ID_NUMBER_OBJECTS)
 	{
 		if (!isSilent)
 		{
@@ -122,14 +123,8 @@ StaticInfo& StaticHandler::operator [](int staticID)
 // NOTE: JointRotationFlags allows bones to be rotated with CreatureJoint().
 void ObjectInfo::SetBoneRotationFlags(int boneID, int flags)
 {
-	int index = boneIndex + (boneID * 4);
-	if (index < 0 || index >= g_Level.Bones.size())
-	{
-		TENLog(fmt::format("Failed to set rotation flag for bone ID {}.", boneID), LogLevel::Warning);
-		return;
-	}
-
-	g_Level.Bones[index] |= flags;
+    if (boneID >= 0 && boneID + 1 < (int)JointFlags.size())
+        JointFlags[boneID + 1] |= flags;
 }
 
 void ObjectInfo::SetHitEffect(HitEffect hitEffect)

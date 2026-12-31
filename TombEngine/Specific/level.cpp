@@ -4,6 +4,7 @@
 #include <lz4.h>
 
 #include "Game/Animation/Animation.h"
+#include "Game/Behaviour.h"
 #include "Game/control/box.h"
 #include "Game/control/control.h"
 #include "Game/control/volume.h"
@@ -88,6 +89,7 @@ std::vector<int> SpriteSequencesIds;
 
 char* DataPtr;
 char* CurrentDataPtr;
+static char* BlockEnd;
 
 bool FirstLevel = true;
 int SystemNameHash = 0;
@@ -187,7 +189,9 @@ long long ReadLEB128(bool sign)
 	unsigned char currentByte;
 	do
 	{
-		currentByte = ReadUInt8();
+		if (CurrentDataPtr >= BlockEnd || currentShift >= 63)
+            throw std::runtime_error("Invalid level string length.");
+        currentByte = ReadUInt8();
 
 		result |= (long long)(currentByte & 0x7F) << currentShift;
 		currentShift += 7;
@@ -213,7 +217,9 @@ std::string ReadString()
 	}
 	else
 	{
-		auto newPtr = CurrentDataPtr + byteCount;
+		if (byteCount > BlockEnd - CurrentDataPtr)
+            throw std::runtime_error("Truncated level string.");
+        auto newPtr = CurrentDataPtr + byteCount;
 		auto result = std::string(CurrentDataPtr, newPtr);
 		CurrentDataPtr = newPtr;
 		return result;
@@ -222,11 +228,8 @@ std::string ReadString()
 
 void LoadItems()
 {
-	g_Level.NumItems = ReadCount();
+	g_Level.NumItems = ReadCount(SHRT_MAX - MAX_SPAWNED_ITEM_COUNT);
 	TENLog("Moveables: " + std::to_string(g_Level.NumItems), LogLevel::Info);
-
-	if (g_Level.NumItems == 0)
-		return;
 
 	InitializeItemArray(g_Level.NumItems + MAX_SPAWNED_ITEM_COUNT);
 
@@ -237,6 +240,8 @@ void LoadItems()
 		item->Data = ItemData{};
 		item->ObjectNumber = from_underlying(ReadInt16());
 		item->RoomNumber = ReadInt16();
+        if (!Objects.CheckID(item->ObjectNumber) || item->RoomNumber < 0 || item->RoomNumber >= (int)g_Level.Rooms.size())
+            throw std::runtime_error("Invalid placement slot or room.");
 		item->Pose.Position.x = ReadInt32();
 		item->Pose.Position.y = ReadInt32();
 		item->Pose.Position.z = ReadInt32();
@@ -252,31 +257,6 @@ void LoadItems()
 		g_GameScriptEntities->TryAddColliding((short)i);
 
 		memcpy(&item->StartPose, &item->Pose, sizeof(Pose));
-	}
-
-	// Initialize items.
-	for (int i = 0; i <= 1; i++)
-	{
-		// HACK: Initialize bridge items first. Required because other items need final floordata to init properly.
-		if (i == 0)
-		{
-			for (int j = 0; j < g_Level.NumItems; j++)
-			{
-				const auto& item = g_Level.Items[j];
-				if (item.IsBridge())
-					InitializeItem(j);
-			}
-		}
-		// Initialize non-bridge items second.
-		else if (i == 1)
-		{
-			for (int j = 0; j < g_Level.NumItems; j++)
-			{
-				const auto& item = g_Level.Items[j];
-				if (!item.IsBridge())
-					InitializeItem(j);
-			}
-		}
 	}
 }
 
@@ -1412,13 +1392,17 @@ void LoadEventSets()
 
 void LoadProperties()
 {
-	int propertyCount = ReadCount();
-	TENLog("Property count: " + std::to_string(propertyCount), LogLevel::Info);
+    if (BlockEnd - CurrentDataPtr < 4)
+        throw std::runtime_error("Missing property count.");
+    int count = ReadCount();
+    g_Level.PropertyBlob.clear();
+    if (count > 0)
+        g_Level.PropertyBlob = ReadString();
+    else if (CurrentDataPtr < BlockEnd && *CurrentDataPtr == 0)
+        CurrentDataPtr++;
 
-	if (propertyCount > 0)
-		g_Level.PropertyBlob = ReadString();
-	else
-		g_Level.PropertyBlob = {};
+    LoadBehaviours(CurrentDataPtr, BlockEnd);
+    InitializeLevelItems();
 }
 
 static bool Decompress(char* dest, char* compressedRegion, unsigned int totalUncompressedSize)
@@ -1507,6 +1491,7 @@ static bool ReadCompressedBlock(std::ifstream& stream, bool skip)
 	free(compressedBuffer);
 
 	CurrentDataPtr = DataPtr;
+    BlockEnd = DataPtr + uncompressedSize;
 
 	return true;
 }
@@ -1519,6 +1504,7 @@ void FinalizeBlock()
 	free(DataPtr);
 	DataPtr = nullptr;
 	CurrentDataPtr = nullptr;
+    BlockEnd = nullptr;
 }
 
 void UpdateProgress(float progress, bool skip = false)
@@ -1965,11 +1951,11 @@ void GetCarriedItems()
 	for (int i = 0; i < g_Level.NumItems; ++i)
 	{
 		auto& item = g_Level.Items[i];
-		const auto& object = Objects[item.ObjectNumber];
+		const auto& object = Objects[item.GetBehaviour()];
 
 		if (object.intelligent ||
-			(item.ObjectNumber >= ID_SEARCH_OBJECT1 && item.ObjectNumber <= ID_SEARCH_OBJECT4) ||
-			(item.ObjectNumber == ID_SARCOPHAGUS))
+			(item.GetBehaviour() >= ID_SEARCH_OBJECT1 && item.GetBehaviour() <= ID_SEARCH_OBJECT4) ||
+			(item.GetBehaviour() == ID_SARCOPHAGUS))
 		{
 			for (int linkNumber : g_Level.Rooms[item.RoomNumber].itemNumbers)
 			{
@@ -1985,7 +1971,7 @@ void GetCarriedItems()
 				{
 					bool isSearchObjectWithExplosion = !object.intelligent && (item2.ObjectNumber == ID_EXPLOSION || item2.ObjectNumber == ID_GRENADE);
 
-					if (Objects[item2.ObjectNumber].isPickup || isSearchObjectWithExplosion)
+					if (Objects[item2.GetBehaviour()].isPickup || isSearchObjectWithExplosion)
 					{
 						item2.CarriedItem = item.CarriedItem;
 						item.CarriedItem = linkNumber;
@@ -2006,7 +1992,7 @@ void GetAIPickups()
 	for (int i = 0; i < g_Level.NumItems; ++i)
 	{
 		auto* item = &g_Level.Items[i];
-		if (Objects[item->ObjectNumber].intelligent)
+		if (Objects[item->GetBehaviour()].intelligent)
 		{
 			item->AIBits = 0;
 

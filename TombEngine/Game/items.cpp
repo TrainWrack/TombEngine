@@ -2,6 +2,8 @@
 #include "Game/items.h"
 
 #include "Game/Animation/Animation.h"
+#include "Game/Behaviour.h"
+#include "Game/StructuralRoles.h"
 #include "Game/collision/floordata.h"
 #include "Game/collision/collide_room.h"
 #include "Game/collision/Point.h"
@@ -289,7 +291,7 @@ bool ItemInfo::TestMeshSwapFlags(unsigned int flags)
 {
 	for (int i = 0; i < Model.MeshIndex.size(); i++)
 	{
-		if (flags & (1 << i))
+		if (i < 32 && (flags & (1u << i)))
 		{
 			if (Model.MeshIndex[i] == (Model.BaseMesh + i))
 				return false;
@@ -308,29 +310,12 @@ bool ItemInfo::TestMeshSwapFlags(const std::vector<unsigned int>& flags)
 
 void ItemInfo::SetMeshSwapFlags(unsigned int flags, bool clear)
 {
-	const auto& object = Objects[ObjectNumber];
-
-	bool isMeshSwapPresent = (object.meshSwapSlot != NO_VALUE && Objects[object.meshSwapSlot].loaded);
-
-	for (int i = 0; i < Model.MeshIndex.size(); i++)
-	{
-		if (isMeshSwapPresent && (flags & (1 << i)))
-		{
-			if (clear)
-			{
-				Model.MeshIndex[i] = Model.BaseMesh + i;
-			}
-			else
-			{
-				const auto& meshSwapObject = Objects[object.meshSwapSlot];
-				Model.MeshIndex[i] = meshSwapObject.meshIndex + i;
-			}
-		}
-		else
-		{
-			Model.MeshIndex[i] = Model.BaseMesh + i;
-		}
-	}
+    const auto* source = Roles.MeshSwapSlot == ID_NO_OBJECT ? nullptr : &Objects[Roles.MeshSwapSlot];
+    for (int i = 0; i < (int)Model.MeshIndex.size(); i++)
+    {
+        bool swap = !clear && i < 32 && (flags & (1u << i)) && source && i < source->nmeshes;
+        Model.MeshIndex[i] = (swap ? source->meshIndex : Model.BaseMesh) + i;
+    }
 }
 
 void ItemInfo::SetMeshSwapFlags(const std::vector<unsigned int>& flags, bool clear)
@@ -424,7 +409,7 @@ bool ItemInfo::IsCreature() const
 
 bool ItemInfo::IsBridge() const
 {
-	return Contains(BRIDGE_OBJECT_IDS, ObjectNumber);
+	return Contains(BRIDGE_OBJECT_IDS, GetBehaviour());
 }
 
 ItemInfo* ItemHandler::Get() const
@@ -520,6 +505,7 @@ void KillItem(short const itemNumber)
 
 	auto* item = &g_Level.Items[itemNumber];
 
+    ReleaseStructuralLinks(*item);
 	DetatchSpark(itemNumber, SP_ITEM);
 	item->Active = false;
 
@@ -576,7 +562,7 @@ void AddActiveItem(short itemNumber)
 	auto* item = &g_Level.Items[itemNumber];
 	item->Flags |= IFLAG_TRIGGERED;
 
-	if (Objects[item->ObjectNumber].control == nullptr)
+	if (Objects[item->GetBehaviour()].control == nullptr)
 	{
 		item->Status = ITEM_NOT_ACTIVE;
 		return;
@@ -660,17 +646,37 @@ bool IsItemInRoom(short itemNumber, short roomNumber)
 	return (it != room.itemNumbers.end());
 }
 
-void InitializeItem(short itemNumber) 
+bool InitializeItemAs(short itemNumber, GAME_OBJECT_ID behaviour)
 {
-	auto& item = g_Level.Items[itemNumber];
-	const auto& object = Objects[item.ObjectNumber];
+    if (itemNumber < 0 || itemNumber >= (int)g_Level.Items.size() || !Objects.CheckID(behaviour))
+        return false;
 
-	if (!object.Animations.empty())
-		SetAnimation(item, 0);
+    auto& item = g_Level.Items[itemNumber];
+    item.BehaviourID = behaviour;
+    if (!ResolveBehaviour(item))
+        return false;
 
-	item.Animation.RequiredState = NO_VALUE;
-	item.Animation.Velocity = Vector3::Zero;
-	item.Animation.AnimObjectID = item.ObjectNumber;
+    InitializeItem(itemNumber);
+    return true;
+}
+
+void InitializeItem(short itemNumber)
+{
+    auto& item = g_Level.Items[itemNumber];
+    if (item.BehaviourID == ID_NO_OBJECT)
+    {
+        item.BehaviourID = GetWadBehaviour(item.ObjectNumber);
+        if (!ResolveBehaviour(item))
+            throw std::runtime_error(fmt::format("Invalid spawned slot {} with behaviour {}.", (int)item.ObjectNumber, (int)item.GetBehaviour()));
+    }
+
+    const auto& object = Objects[item.GetBehaviour()];
+    if (!Objects[item.Roles.AnimationSourceSlot].Animations.empty())
+        SetAnimation(item, 0);
+
+    item.Animation.RequiredState = NO_VALUE;
+    item.Animation.Velocity = Vector3::Zero;
+    item.Animation.AnimObjectID = item.Roles.AnimationSourceSlot;
 
 	for (int i = 0; i < ITEM_FLAG_COUNT; i++)
 		item.ItemFlags[i] = 0;
@@ -682,7 +688,7 @@ void InitializeItem(short itemNumber)
 	item.Collidable = true;
 	item.LookedAt = false;
 	item.Timer = 0;
-	item.HitPoints = object.HitPoints;
+	item.HitPoints = item.GetStartingHP();
 
 	item.Effect = {};
 	item.Parenting = {};
@@ -741,7 +747,8 @@ short CreateItem()
 	short itemNumber = FreeItemSlots.back();
 	FreeItemSlots.pop_back();
 
-	g_Level.Items[itemNumber].Flags = 0;
+	g_Level.Items[itemNumber] = ItemInfo{};
+    g_Level.Items[itemNumber].Index = itemNumber;
 	g_Level.Items[itemNumber].DisableInterpolation = true;
 	g_Level.Items[itemNumber].Parenting = {};
 
@@ -893,7 +900,7 @@ void UpdateAllItems()
 		if (!Objects.CheckID(item.ObjectNumber))
 			continue;
 
-		if (g_GameFlow->LastFreezeMode != FreezeMode::None && !Objects[item.ObjectNumber].AlwaysActive)
+		if (g_GameFlow->LastFreezeMode != FreezeMode::None && !Objects[item.GetBehaviour()].AlwaysActive)
 			continue;
 
 		if (item.AfterDeath <= ITEM_DEATH_TIMEOUT)
@@ -901,8 +908,8 @@ void UpdateAllItems()
 			if (!item.Callbacks[(int)EntityCallbackPoint::PreLoop].empty())
 				g_GameScript->ExecuteFunction(item.Callbacks[(int)EntityCallbackPoint::PreLoop], item.Index);
 
-			if (Objects[item.ObjectNumber].control)
-				Objects[item.ObjectNumber].control(item.Index);
+			if (Objects[item.GetBehaviour()].control)
+				Objects[item.GetBehaviour()].control(item.Index);
 
 			if (!item.Callbacks[(int)EntityCallbackPoint::PostLoop].empty())
 				g_GameScript->ExecuteFunction(item.Callbacks[(int)EntityCallbackPoint::PostLoop], item.Index);
@@ -994,10 +1001,10 @@ void DoDamage(ItemInfo* item, int damage, bool silent)
 
 void DoItemHit(ItemInfo* target, int damage, bool isExplosive, bool allowBurn)
 {
-	const auto& object = Objects[target->ObjectNumber];
 
-	if ((object.damageType == DamageMode::Any) ||
-		(object.damageType == DamageMode::Explosion && isExplosive))
+
+	if ((target->GetDamageMode() == DamageMode::Any) ||
+		(target->GetDamageMode() == DamageMode::Explosion && isExplosive))
 	{
 		if (target->HitPoints > 0)
 		{
@@ -1020,11 +1027,11 @@ void DoItemHit(ItemInfo* target, int damage, bool isExplosive, bool allowBurn)
 
 void DefaultItemHit(ItemInfo& target, ItemInfo& source, std::optional<GameVector> pos, int damage, bool isExplosive, int jointIndex)
 {
-	const auto& object = Objects[target.ObjectNumber];
 
-	if (object.hitEffect != HitEffect::None && pos.has_value())
+
+	if (target.GetHitEffect() != HitEffect::None && pos.has_value())
 	{
-		switch (object.hitEffect)
+		switch (target.GetHitEffect())
 		{
 		case HitEffect::Blood:
 			DoBloodSplat(pos->x, pos->y, pos->z, Random::GenerateInt(4, 8), target.Pose.Orientation.y, target.RoomNumber);

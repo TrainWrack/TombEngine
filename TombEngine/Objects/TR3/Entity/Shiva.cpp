@@ -190,7 +190,7 @@ namespace TEN::Entities::Creatures::TR3
 		if (spawnSmoke)
 			SpawnShivaSmoke(GetJointPosition(&item, jointIndex).ToVector3(), item.RoomNumber);
 
-		item.Model.MeshIndex[jointIndex] = Objects[ID_SHIVA_STATUE].meshIndex + jointIndex;
+		item.Model.MeshIndex[jointIndex] = Objects[item.Roles.StatueSlot].meshIndex + jointIndex;
 	}
 
 	static void SwapShivaMeshToNormal(ItemInfo& item, int jointIndex, bool spawnSmoke = true)
@@ -198,7 +198,7 @@ namespace TEN::Entities::Creatures::TR3
 		if (spawnSmoke)
 			SpawnShivaSmoke(GetJointPosition(&item, jointIndex).ToVector3(), item.RoomNumber);
 
-		item.Model.MeshIndex[jointIndex] = Objects[ID_SHIVA].meshIndex + jointIndex;
+		item.Model.MeshIndex[jointIndex] = item.Model.BaseMesh + jointIndex;
 	}
 
 	static bool DoShivaMeshSwap(ItemInfo& item, bool isDead)

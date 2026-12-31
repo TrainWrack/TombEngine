@@ -222,9 +222,9 @@ bool GetTargetOnLOS(GameVector* origin, GameVector* target)
 	{
 		auto* item = &g_Level.Items[itemNumber];
 
-		if ((item->ObjectNumber < ID_SHOOT_SWITCH1 || item->ObjectNumber > ID_SHOOT_SWITCH4) && item->ObjectNumber != ID_FUSEBOX_SWITCH)
+		if ((item->GetBehaviour() < ID_SHOOT_SWITCH1 || item->GetBehaviour() > ID_SHOOT_SWITCH4) && item->GetBehaviour() != ID_FUSEBOX_SWITCH)
 		{
-			if ((Objects[item->ObjectNumber].explodableMeshbits & ShatterItem.bit) &&
+			if ((Objects[item->GetBehaviour()].explodableMeshbits & ShatterItem.bit) &&
 				Lara.Control.Look.IsUsingLasersight)
 			{
 					item->MeshBits &= ~ShatterItem.bit;
@@ -236,7 +236,7 @@ bool GetTargetOnLOS(GameVector* origin, GameVector* target)
 			}
 			else
 			{
-				auto* object = &Objects[item->ObjectNumber];
+				auto* object = &Objects[item->GetBehaviour()];
 
 				if ((object->intelligent || object->HitRoutine) && !object->Hidden)
 				{
@@ -263,11 +263,11 @@ bool GetTargetOnLOS(GameVector* origin, GameVector* target)
 					HitTarget(LaraItem, item, &target2, Weapons[(int)Lara.Control.Weapon.GunType].Damage, false, bestJointIndex);
 					hitProcessed = true;
 				}
-				else if (object->hitEffect == HitEffect::Richochet)
+				else if (item->GetHitEffect() == HitEffect::Richochet)
 				{
 					TriggerRicochetSpark(target2, LaraItem->Pose.Orientation.y);
 				}
-				else if (item->ObjectNumber >= ID_SMASH_OBJECT1 && item->ObjectNumber <= ID_SMASH_OBJECT8)
+				else if (item->GetBehaviour() >= ID_SMASH_OBJECT1 && item->GetBehaviour() <= ID_SMASH_OBJECT8)
 				{
 					SmashObject(itemNumber);
 					hitProcessed = true;
@@ -276,7 +276,7 @@ bool GetTargetOnLOS(GameVector* origin, GameVector* target)
 		}
 		else
 		{
-			if (item->ObjectNumber == ID_FUSEBOX_SWITCH)
+			if (item->GetBehaviour() == ID_FUSEBOX_SWITCH)
 			{
 				ProcessShootSwitch(item);
 				hitProcessed = true;
@@ -434,7 +434,7 @@ int ObjectOnLOS2(GameVector* origin, GameVector* target, Vector3i* vec, StaticMe
 			if (priorityObjectID != GAME_OBJECT_ID::ID_NO_OBJECT && item.ObjectNumber != priorityObjectID)
 				continue;
 
-			if (item.ObjectNumber != ID_LARA && (Objects[item.ObjectNumber].collision == nullptr || Objects[item.ObjectNumber].Hidden || !item.Collidable))
+			if (item.ObjectNumber != ID_LARA && (Objects[item.GetBehaviour()].collision == nullptr || Objects[item.GetBehaviour()].Hidden || !item.Collidable))
 				continue;
 
 			if (item.ObjectNumber == ID_LARA && priorityObjectID != ID_LARA)

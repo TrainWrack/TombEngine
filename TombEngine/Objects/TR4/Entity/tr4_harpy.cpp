@@ -229,7 +229,7 @@ namespace TEN::Entities::TR4
 				item->Animation.IsAirborne = false;
 				item->Animation.Velocity.y = 0.0f;
 				item->Pose.Position.y = item->Floor;
-				AlignEntityToSurface(item, Vector2(Objects[item->ObjectNumber].radius));
+				AlignEntityToSurface(item, Vector2(item->GetRadius()));
 			}
 
 			item->Pose.Orientation.x = 0;

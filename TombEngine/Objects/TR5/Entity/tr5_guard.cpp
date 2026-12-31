@@ -14,6 +14,7 @@
 #include "Game/misc.h"
 #include "Game/people.h"
 #include "Game/Setup.h"
+#include "Game/StructuralRoles.h"
 #include "Math/Math.h"
 #include "Sound/sound.h"
 #include "Specific/level.h"
@@ -202,7 +203,39 @@ namespace TEN::Entities::Creatures::TR5
 		Run = 11
 	};
 
-	void InitializeGuard(short itemNum)
+    static ItemInfo* FindGuardProp(const ItemInfo& item, GAME_OBJECT_ID slot, int lowOCB, int highOCB, bool keypad = false)
+    {
+        ItemInfo* match = nullptr;
+        for (int i = 0; i < g_Level.NumItems; i++)
+        {
+            auto& candidate = g_Level.Items[i];
+            if (i == item.Index || candidate.RoomNumber != item.RoomNumber || candidate.Flags & IFLAG_KILLED)
+                continue;
+
+            if (keypad ? candidate.ObjectNumber != slot : !MatchesPropSlot(slot, candidate.ObjectNumber))
+                continue;
+
+            if (!keypad && (candidate.TriggerFlags < lowOCB || candidate.TriggerFlags > highOCB))
+                continue;
+
+            if (match)
+            {
+                if ((!keypad && slot == ID_NO_OBJECT) || (keypad && slot == ID_PUZZLE_HOLE8))
+                    break;
+
+                if (!keypad || item.Animation.FrameNumber == 0)
+                    TENLog(fmt::format("Guard {} (slot {}, behaviour {}): ambiguous prop slot {}, items {} and {}.",
+                        item.Index, (int)item.ObjectNumber, (int)item.GetBehaviour(), (int)slot, match->Index, i), LogLevel::Warning);
+                return nullptr;
+            }
+
+            match = &candidate;
+        }
+
+        return match;
+    }
+
+    void InitializeGuard(short itemNum)
 	{
 		auto* item = &g_Level.Items[itemNum];
 
@@ -230,31 +263,15 @@ namespace TEN::Entities::Creatures::TR5
 			SetAnimation(item, GUARD_ANIM_ROPE_DOWN);
 			item->SetMeshSwapFlags(9216);
 
-			ItemInfo* item2 = nullptr;
-			bool found = false;
-
-			for (int roomItemNumber : g_Level.Rooms[item->RoomNumber].itemNumbers)
-			{
-				item2 = &g_Level.Items[roomItemNumber];
-
-				if (item2->ObjectNumber >= ID_ANIMATING1 &&
-					item2->ObjectNumber <= ID_ANIMATING15 &&
-					item2->RoomNumber == item->RoomNumber &&
-					item2->TriggerFlags == (int)GuardOcb::RopeDown)
-				{
-					found = true;
-					break;
-				}
-			}
-
-			if (!found)
+            auto* rope = FindGuardProp(*item, item->Roles.RopePropSlot, (int)GuardOcb::RopeDown, (int)GuardOcb::RopeDown);
+            if (!rope)
 			{
 				item->Animation.FrameNumber = 0;
 				item->Animation.ActiveState = item->Animation.TargetState;
 			}
 
-			if (item2 != nullptr)
-				item2->MeshBits = -5;
+            if (rope)
+                rope->MeshBits = -5;
 		}
 		break;
 
@@ -377,9 +394,9 @@ namespace TEN::Entities::Creatures::TR5
 		else
 		{
 			GetCreatureMood(item, &AI, creature->Enemy != LaraItem);
-			if (item->ObjectNumber == ID_SCIENTIST)
+			if (item->GetBehaviour() == ID_SCIENTIST)
 			{
-				if (item->HitPoints >= Objects[ID_SCIENTIST].HitPoints)
+				if (item->HitPoints >= item->GetStartingHP())
 				{
 					if (creature->Enemy == LaraItem)
 						creature->Mood = MoodType::Bored;
@@ -390,7 +407,7 @@ namespace TEN::Entities::Creatures::TR5
 
 			if (TestEnvironment(ENV_FLAG_NO_LENSFLARE, item->RoomNumber)) // TODO: CHECK
 			{
-				if (item->ObjectNumber == ID_SWAT_PLUS)
+				if (item->GetBehaviour() == ID_SWAT_PLUS)
 				{
 					item->ItemFlags[0]++;
 					if (item->ItemFlags[0] > 60 && Random::TestProbability(0.06f))
@@ -426,7 +443,7 @@ namespace TEN::Entities::Creatures::TR5
 				laraRunning || laraMakingNoise || item->HitStatus)
 			{
 				if (!(item->AIBits & FOLLOW) &&
-					item->ObjectNumber != ID_SCIENTIST &&
+					item->GetBehaviour() != ID_SCIENTIST &&
 					abs(item->Pose.Position.y - LaraItem->Pose.Position.y) < BLOCK(1.25f))
 				{
 					creature->Enemy = LaraItem; // TODO: deal with LaraItem global !
@@ -468,7 +485,7 @@ namespace TEN::Entities::Creatures::TR5
 					}
 				}
 
-				if (item->ObjectNumber == ID_SCIENTIST && item == Lara.TargetEntity)
+				if (item->GetBehaviour() == ID_SCIENTIST && item == Lara.TargetEntity)
 					item->Animation.TargetState = GUARD_STATE_SURRENDER;
 				else if (item->Animation.RequiredState != NO_VALUE)
 					item->Animation.TargetState = item->Animation.RequiredState;
@@ -488,7 +505,7 @@ namespace TEN::Entities::Creatures::TR5
 				}
 				else if (creature->Enemy == LaraItem &&
 					(laraAI.angle > ANGLE(112.5f) || laraAI.angle < -ANGLE(112.5f)) &&
-					item->ObjectNumber != ID_SCIENTIST)
+					item->GetBehaviour() != ID_SCIENTIST)
 				{
 					item->Animation.TargetState = GUARD_STATE_TURN_180_1;
 				}
@@ -496,7 +513,7 @@ namespace TEN::Entities::Creatures::TR5
 					item->Animation.TargetState = GUARD_STATE_WALK_FORWARD;
 				else if (item->AIBits & AMBUSH)
 					item->Animation.TargetState = GUARD_STATE_RUN_FORWARD;
-				else if (Targetable(item, &AI) && item->ObjectNumber != ID_SCIENTIST)
+				else if (Targetable(item, &AI) && item->GetBehaviour() != ID_SCIENTIST)
 				{
 					if (AI.distance >= GUARD_ATTACK_RANGE  && AI.zoneNumber == AI.enemyZone)
 					{
@@ -581,7 +598,7 @@ namespace TEN::Entities::Creatures::TR5
 
 				if (creature->Flags == 0)
 				{
-					if (item->ObjectNumber == ID_MAFIA)
+					if (item->GetBehaviour() == ID_MAFIA)
 					{
 						if (item->Animation.ActiveState == GUARD_STATE_SINGLE_FIRE_ATTACK)
 						{
@@ -638,7 +655,7 @@ namespace TEN::Entities::Creatures::TR5
 
 				if (!Targetable(item, &AI))
 					item->Animation.TargetState = GUARD_STATE_IDLE;
-				else if (item->ObjectNumber == ID_GUARD1 || item->ObjectNumber == ID_GUARD2)
+				else if (item->GetBehaviour() == ID_GUARD1 || item->GetBehaviour() == ID_GUARD2)
 					item->Animation.TargetState = GUARD_STATE_SINGLE_FIRE_ATTACK;
 				else
 					item->Animation.TargetState = GUARD_STATE_RAPID_FIRE_ATTACK;
@@ -651,7 +668,7 @@ namespace TEN::Entities::Creatures::TR5
 
 				if (!Targetable(item, &AI) ||
 					AI.distance >= GUARD_ATTACK_RANGE && AI.zoneNumber == AI.enemyZone ||
-					item->ObjectNumber == ID_SCIENTIST ||
+					item->GetBehaviour() == ID_SCIENTIST ||
 					item->AIBits & AMBUSH || item->AIBits & PATROL1) // TODO: CHECK
 				{
 					if (canJump1block || canJump2blocks)
@@ -691,7 +708,7 @@ namespace TEN::Entities::Creatures::TR5
 				creature->MaxTurn = GUARD_RUN_TURN_RATE_MAX;
 				creature->LOT.IsJumping = false;
 
-				if (Targetable(item, &AI) && (AI.distance < GUARD_ATTACK_RANGE || AI.enemyZone == AI.zoneNumber) && item->ObjectNumber != ID_SCIENTIST)
+				if (Targetable(item, &AI) && (AI.distance < GUARD_ATTACK_RANGE || AI.enemyZone == AI.zoneNumber) && item->GetBehaviour() != ID_SCIENTIST)
 				{
 					item->Animation.TargetState = GUARD_STATE_AIM;
 				}
@@ -771,25 +788,9 @@ namespace TEN::Entities::Creatures::TR5
 				{
 					item->SetMeshSwapFlags(NO_JOINT_BITS);
 
-					ItemInfo* currentItem = nullptr;
-
-					for (int itemNumber : g_Level.Rooms[item->RoomNumber].itemNumbers)
-					{
-						auto* testItem = &g_Level.Items[itemNumber];
-
-						if (testItem->ObjectNumber >= ID_ANIMATING1 &&
-							testItem->ObjectNumber <= ID_ANIMATING15 &&
-							testItem->RoomNumber == item->RoomNumber)
-						{
-							if (testItem->TriggerFlags > (int)GuardOcb::DoorKick && testItem->TriggerFlags < (int)GuardOcb::RopeDownFast)
-							{
-								currentItem = testItem;
-								break;
-							}
-						}
-					}
-
-					if (currentItem == nullptr)
+                    auto* currentItem = FindGuardProp(*item, item->Roles.SeatPropSlot,
+                        (int)GuardOcb::DoorKick + 1, (int)GuardOcb::RopeDownFast - 1);
+                    if (currentItem == nullptr)
 						break;
 
 					currentItem->MeshBits = -3;
@@ -849,21 +850,8 @@ namespace TEN::Entities::Creatures::TR5
 			{
 				creature->MaxTurn = 0;
 
-				ItemInfo* currentItem = nullptr;
-
-				for (int itemNumber : g_Level.Rooms[item->RoomNumber].itemNumbers)
-				{
-					auto* testItem = &g_Level.Items[itemNumber];
-
-					// TODO: Avoid hardcoded object number. -- TokyoSU 24/12/2022
-					if (testItem->ObjectNumber == ID_PUZZLE_HOLE8)
-					{
-						currentItem = testItem;
-						break;
-					}
-				}
-
-				if (currentItem == nullptr)
+                auto* currentItem = FindGuardProp(*item, item->Roles.KeypadSlot, 0, 0, true);
+                if (currentItem == nullptr)
 					break;
 
 				if (item->Animation.FrameNumber == 0)
@@ -911,7 +899,7 @@ namespace TEN::Entities::Creatures::TR5
 			case GUARD_STATE_USE_COMPUTER:
 				creature->MaxTurn = 0;
 
-				if ((item->ObjectNumber != ID_SCIENTIST || item != Lara.TargetEntity) &&
+				if ((item->GetBehaviour() != ID_SCIENTIST || item != Lara.TargetEntity) &&
 					(Random::TestProbability(0.992f) || item->TriggerFlags >= (int)GuardOcb::Idle || item->TriggerFlags == (int)GuardOcb::UseComputerScientist))
 				{
 					if (item->AIBits & GUARD)

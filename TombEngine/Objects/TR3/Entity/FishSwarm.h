@@ -10,6 +10,7 @@ namespace TEN::Entities::Creatures::TR3
 
 	struct FishData
 	{
+        GAME_OBJECT_ID SourceSlot = ID_NO_OBJECT;
 		int	 MeshIndex	  = 0;
 		bool IsPatrolling = false;
 		bool IsLethal	  = false;

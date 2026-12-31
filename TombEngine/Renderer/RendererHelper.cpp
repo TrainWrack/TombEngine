@@ -383,25 +383,27 @@ namespace TEN::Renderer
 					if (j == 2)
 						currentBone->ExtraRotation = EulerAngles(0, 0, FROM_RAD(bigGun.BarrelRotation)).ToQuaternion();
 				},
-				[&j, &currentBone, &lastJoint](CreatureInfo& creature)
+				[&j, &currentBone, &lastJoint, nativeItem](CreatureInfo& creature)
 				{
-					auto xRot = Quaternion::Identity;
+					const auto& flags = Objects[nativeItem->GetBehaviour()].JointFlags;
+                    int rotation = j < flags.size() ? flags[j] : 0;
+                    auto xRot = Quaternion::Identity;
 					auto yRot = Quaternion::Identity;
 					auto zRot = Quaternion::Identity;
 
-					if (currentBone->ExtraRotationFlags & ROT_Y)
+					if (rotation & ROT_Y)
 					{
 						yRot = EulerAngles(0, creature.JointRotation[lastJoint], 0).ToQuaternion();
 						lastJoint++;
 					}
 
-					if (currentBone->ExtraRotationFlags & ROT_X)
+					if (rotation & ROT_X)
 					{
 						xRot = EulerAngles(creature.JointRotation[lastJoint], 0, 0).ToQuaternion();
 						lastJoint++;
 					}
 
-					if (currentBone->ExtraRotationFlags & ROT_Z)
+					if (rotation & ROT_Z)
 					{
 						zRot = EulerAngles(0, 0, creature.JointRotation[lastJoint]).ToQuaternion();
 						lastJoint++;

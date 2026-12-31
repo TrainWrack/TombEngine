@@ -456,7 +456,7 @@ void ClassicRollingBallControl(short itemNum)
 		}
 
 		// Rolling sound effect switch for rolling barrels and boulders.
-		switch (item->ObjectNumber)
+		switch (item->GetBehaviour())
 		{
 		case ID_ROLLING_BARRELS:
 			switch (item->Animation.AnimNumber)
@@ -492,7 +492,7 @@ void ClassicRollingBallControl(short itemNum)
 		int dist = 0;
 		int ydist = 0;
 
-		switch (item->ObjectNumber)
+		switch (item->GetBehaviour())
 		{
 			case ID_BIG_ROLLING_BALL:
 			{
@@ -533,7 +533,7 @@ void ClassicRollingBallControl(short itemNum)
 			item->Animation.Velocity.y = 0;
 			item->TouchBits = NO_JOINT_BITS;
 	
-			if (item->ObjectNumber == ID_ROLLING_BARRELS || item->ObjectNumber == ID_MULTIPLE_BOULDERS)
+			if (item->GetBehaviour() == ID_ROLLING_BARRELS || item->GetBehaviour() == ID_MULTIPLE_BOULDERS)
 			{ 
 				if (item->Animation.AnimNumber == 2)
 				{

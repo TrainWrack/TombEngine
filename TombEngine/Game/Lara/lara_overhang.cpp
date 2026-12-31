@@ -91,7 +91,7 @@ short FindBridge(int tiltGrade, short orient, Vector3i& pos, int* returnHeight, 
 	for (int i = 0; i < g_Level.Items.size(); i++)
 	{
 		auto* bridgeItem = &g_Level.Items[i];
-		if (bridgeItem->ObjectNumber != bridgeSlot)
+		if (bridgeItem->GetBehaviour() != bridgeSlot)
 			continue;
 
 		const auto& bridge = GetBridgeObject(*bridgeItem);
@@ -101,9 +101,9 @@ short FindBridge(int tiltGrade, short orient, Vector3i& pos, int* returnHeight, 
 		bool orientCheck = false;
 		if (orientDelta == ANGLE(90.0f))
 			orientCheck = true;
-		else if (bridgeItem->ObjectNumber == ID_BRIDGE_FLAT)
+		else if (bridgeItem->GetBehaviour() == ID_BRIDGE_FLAT)
 			orientCheck = true;
-		else if ((bridgeItem->ObjectNumber == ID_BRIDGE_TILT1 || bridgeItem->ObjectNumber == ID_BRIDGE_TILT2) && abs(orientDelta) == ANGLE(90.0f))
+		else if ((bridgeItem->GetBehaviour() == ID_BRIDGE_TILT1 || bridgeItem->GetBehaviour() == ID_BRIDGE_TILT2) && abs(orientDelta) == ANGLE(90.0f))
 			orientCheck = true;
 
 		if (!orientCheck)

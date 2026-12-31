@@ -64,7 +64,7 @@ namespace TEN::Renderer
 				auto& nativeItem = g_Level.Items[i->ItemNumber];
 
 				// Skip everything that isn't alive or a vehicle.
-				if (Objects[nativeItem.ObjectNumber].shadowType == ShadowMode::None)
+				if (Objects[nativeItem.GetBehaviour()].shadowType == ShadowMode::None)
 					continue;
 
 				if (nativeItem.IsLara())

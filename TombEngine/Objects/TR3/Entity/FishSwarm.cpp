@@ -76,7 +76,8 @@ namespace TEN::Entities::Creatures::TR3
 		// Create new fish.
 		auto& fish = GetNewEffect(FishSwarm, FISH_COUNT_MAX);
 
-		fish.MeshIndex = abs(item.TriggerFlags);
+		fish.SourceSlot = item.ObjectNumber;
+        fish.MeshIndex = abs(item.TriggerFlags);
 		fish.IsLethal = (item.TriggerFlags < 0) ? true : false;
 		fish.IsPatrolling = item.ItemFlags[6];
 
@@ -154,7 +155,7 @@ namespace TEN::Entities::Creatures::TR3
 				{
 					float dist = Vector3i::Distance(item.Pose.Position, targetItem.Pose.Position);
 					if (dist < closestDist &&
-						targetItem.ObjectNumber == ID_CORPSE &&
+                        targetItem.ObjectNumber == item.Roles.CorpseSlot &&
 						targetItem.Active && TriggerActive(&targetItem) &&
 						targetItem.ItemFlags[7] == (int)CorpseFlag::Grounded &&
 						TestEnvironment(ENV_FLAG_WATER, targetItem.RoomNumber))

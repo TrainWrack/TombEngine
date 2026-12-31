@@ -86,7 +86,7 @@ using namespace TEN::Effects::Fireflies;
 static void StartEntity(ObjectInfo *obj)
 {
 	obj = &Objects[ID_LARA];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeLaraLoad;
 		obj->shadowType = ShadowMode::Player;
@@ -95,7 +95,7 @@ static void StartEntity(ObjectInfo *obj)
 
 	// TODO: Will be moved to TR4 in ObjectCleaning branch.
 	obj = &Objects[ID_SAS];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeGuard;
 		obj->control = GuardControl;
@@ -111,7 +111,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_SWAT];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeGuard;
 		obj->collision = CreatureCollision;
@@ -129,9 +129,8 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_GUARD1];
-	if (obj->loaded)
+
 	{
-		AssignObjectAnimations(*obj, ID_SWAT, "ID_GUARD1", "ID_SWAT");
 		obj->Initialize = InitializeGuard;
 		obj->collision = CreatureCollision;
 		obj->control = GuardControl;
@@ -148,10 +147,8 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_SWAT_PLUS];
-	if (obj->loaded)
+
 	{
-		if (!AssignObjectAnimations(*obj, ID_SWAT, "ID_SWAT_PLUS", "ID_SWAT"))
-			AssignObjectAnimations(*obj, ID_GUARD1, "ID_SWAT_PLUS", "ID_GUARD1");
 
 		obj->Initialize = InitializeGuard;
 		obj->collision = CreatureCollision;
@@ -168,10 +165,8 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_MAFIA];
-	if (obj->loaded)
+
 	{
-		if (!AssignObjectAnimations(*obj, ID_SWAT, "ID_MAFIA", "ID_SWAT"))
-			AssignObjectAnimations(*obj, ID_GUARD1, "ID_MAFIA", "ID_GUARD1");
 
 		obj->Initialize = InitializeGuard;
 		obj->collision = CreatureCollision;
@@ -189,10 +184,8 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_SCIENTIST];
-	if (obj->loaded)
+
 	{
-		if (!AssignObjectAnimations(*obj, ID_SWAT, "ID_SCIENTIST", "ID_SWAT"))
-			AssignObjectAnimations(*obj, ID_GUARD1, "ID_SCIENTIST", "ID_GUARD1");
 
 		obj->Initialize = InitializeGuard;
 		obj->control = GuardControl;
@@ -210,10 +203,8 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_GUARD2];
-	if (obj->loaded)
+
 	{
-		if (!AssignObjectAnimations(*obj, ID_SWAT, "ID_GUARD2", "ID_SWAT"))
-			AssignObjectAnimations(*obj, ID_GUARD1, "ID_GUARD2", "ID_GUARD1");
 
 		obj->Initialize = InitializeGuard;
 		obj->control = GuardControl;
@@ -231,10 +222,8 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_GUARD3];
-	if (obj->loaded)
+
 	{
-		if (!AssignObjectAnimations(*obj, ID_SWAT, "ID_GUARD3", "ID_SWAT"))
-			AssignObjectAnimations(*obj, ID_GUARD1, "ID_GUARD3", "ID_GUARD1");
 
 		obj->Initialize = InitializeGuard;
 		obj->control = GuardControl;
@@ -252,7 +241,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_ATTACK_SUB];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeSubmarine;
 		obj->collision = CreatureCollision;
@@ -269,7 +258,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_CHEF];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeChef;
 		obj->control = ControlChef;
@@ -286,7 +275,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_LION];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeLion;
 		obj->collision = CreatureCollision;
@@ -302,7 +291,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_DOBERMAN];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeDoberman;
 		obj->collision = CreatureCollision;
@@ -317,7 +306,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_HUSKIE];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeTr5Dog;
 		obj->collision = CreatureCollision;
@@ -332,7 +321,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_REAPER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeReaper;
 		obj->collision = CreatureCollision;
@@ -347,7 +336,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_MAFIA2];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeMafia2;
 		obj->collision = CreatureCollision;
@@ -366,7 +355,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_PIERRE];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeLarson;
 		obj->collision = CreatureCollision;
@@ -383,7 +372,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_LARSON];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeLarson;
 		obj->collision = CreatureCollision;
@@ -400,7 +389,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_CYBORG];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCyborg;
 		obj->collision = CreatureCollision;
@@ -419,7 +408,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_SNIPER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeSniper;
 		obj->collision = CreatureCollision;
@@ -436,7 +425,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_GUARD_LASER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeHeavyGuard;
 		obj->collision = CreatureCollision;
@@ -454,7 +443,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_HYDRA];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeHydra;
 		obj->collision = CreatureCollision;
@@ -471,7 +460,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_IMP];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeImp;
 		obj->collision = CreatureCollision;
@@ -488,7 +477,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_WILLOWISP];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeLightingGuide;
 		//obj->control = ControlLightingGuide;
@@ -505,7 +494,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_BROWN_BEAST];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeBrownBeast;
 		obj->collision = CreatureCollision;
@@ -521,7 +510,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_LAGOON_WITCH];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeLagoonWitch;
 		obj->collision = CreatureCollision;
@@ -538,7 +527,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_INVISIBLE_GHOST];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeInvisibleGhost;
 		obj->collision = CreatureCollision;
@@ -555,7 +544,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_RATS_EMITTER];
-	if (obj->loaded)
+
 	{
 		obj->Hidden = true;
 		obj->Initialize = InitializeLittleRats;
@@ -563,7 +552,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_BATS_EMITTER];
-	if (obj->loaded)
+
 	{
 		obj->Hidden = true;
 		obj->Initialize = InitializeLittleBats;
@@ -571,7 +560,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_SPIDERS_EMITTER];
-	if (obj->loaded)
+
 	{
 		obj->Hidden = true;
 		obj->Initialize = InitializeSpiders;
@@ -579,7 +568,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_GLADIATOR];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeGladiator;
 		obj->control = ControlGladiator;
@@ -597,7 +586,7 @@ static void StartEntity(ObjectInfo *obj)
 	for (int i = 0; i < 2; i++)
 	{
 		obj = &Objects[ID_ROMAN_GOD1 + i];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeRomanStatue;
 			obj->collision = CreatureCollision;
@@ -616,7 +605,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_LASERHEAD];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeGuardian;
 		obj->collision = CreatureCollision;
@@ -631,7 +620,7 @@ static void StartEntity(ObjectInfo *obj)
 	InitAnimating(obj, ID_LASERHEAD_TENTACLE);
 
 	obj = &Objects[ID_AUTO_GUN_VCI];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeAutoGun;
 		obj->control = ControlAutoGun;
@@ -643,7 +632,7 @@ static void StartEntity(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_GUNSHIP];
-	if (obj->loaded)
+
 	{
 		obj->control = ControlGunShip;
 		obj->SetBoneRotationFlags(0, ROT_Y);
@@ -660,7 +649,7 @@ static void StartObject(ObjectInfo *obj)
 		InitSearchObject(obj, objectNumber);
 
 	obj = &Objects[ID_TWOBLOCK_PLATFORM];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeTwoBlockPlatform;
 		obj->control = TwoBlockPlatformControl;
@@ -670,7 +659,7 @@ static void StartObject(ObjectInfo *obj)
 	for (int objectNumber = ID_RAISING_BLOCK1; objectNumber <= ID_RAISING_BLOCK4; objectNumber++)
 	{
 		obj = &Objects[objectNumber];
-		if (obj->loaded)
+
 		{
 			obj->Initialize = InitializeRaisingBlock;
 			obj->control = ControlRaisingBlock;
@@ -679,7 +668,7 @@ static void StartObject(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_EXPANDING_PLATFORM];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeExpandingPlatform;
 		obj->control = ControlExpandingPlatform;
@@ -687,7 +676,7 @@ static void StartObject(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_ELECTRICAL_LIGHT];
-	if (obj->loaded)
+
 	{
 		obj->control = ElectricalLightControl;
 		obj->Initialize = InitializeElectricalLight;
@@ -695,25 +684,25 @@ static void StartObject(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_PULSE_LIGHT];
-	if (obj->loaded)
+
 	{
 		obj->control = PulseLightControl;
 		obj->Hidden = true;
 	}
 
 	obj = &Objects[ID_STROBE_LIGHT];
-	if (obj->loaded)
+
 		obj->control = StrobeLightControl;
 
 	obj = &Objects[ID_COLOR_LIGHT];
-	if (obj->loaded)
+
 	{
 		obj->control = ColorLightControl;
 		obj->Hidden = true;
 	}
 
 	obj = &Objects[ID_BLINKING_LIGHT];
-	if (obj->loaded)
+
 	{
 		obj->control = BlinkingLightControl;
 		obj->Hidden = true;
@@ -725,7 +714,7 @@ static void StartObject(ObjectInfo *obj)
 	obj->control = ControlBodyPart;
 
 	obj = &Objects[ID_SMOKE_EMITTER_BLACK];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeSmokeEmitter;
 		obj->control = ControlSmokeEmitter;
@@ -733,7 +722,7 @@ static void StartObject(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_SMOKE_EMITTER_WHITE];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeSmokeEmitter;
 		obj->control = ControlSmokeEmitter;
@@ -741,7 +730,7 @@ static void StartObject(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_SMOKE_EMITTER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeSmokeEmitter;
 		obj->control = ControlSmokeEmitter;
@@ -749,7 +738,7 @@ static void StartObject(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_WATERFALL_EMITTER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeWaterfall;
 		obj->control = ControlWaterfall;
@@ -757,18 +746,18 @@ static void StartObject(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_TELEPORTER];
-	if (obj->loaded)
+
 	{
 		obj->control = ControlTeleporter;
 		obj->Hidden = true;
 	}
 
 	obj = &Objects[ID_LARA_START_POS];
-	if (obj->loaded)
+
 		obj->Hidden = true;
 
 	obj = &Objects[ID_HIGH_OBJECT1];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeHighObject1;
 		obj->control = ControlHighObject1;
@@ -776,14 +765,14 @@ static void StartObject(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_EMBER_EMITTER];
-	if (obj->loaded)
+
 	{
 		obj->Hidden = true;
 		obj->control = ControlEmberEmitter;
 	}
 
 	obj = &Objects[ID_FIREFLY_EMITTER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeFireflySwarm;
 		obj->control = ControlFireflySwarm;
@@ -791,21 +780,21 @@ static void StartObject(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_GEN_SLOT1];
-	if (obj->loaded)
+
 	{
 		obj->control = GenSlot1Control;
 	}
 
 	// TODO: Not decompiled. -- Lwmte, 2025.10.19
 	obj = &Objects[ID_GEN_SLOT2];
-	if (obj->loaded)
+
 	{
 	}
 
 	for (int objectNumber = ID_AI_GUARD; objectNumber <= ID_AI_X2; objectNumber++)
 	{
 		obj = &Objects[objectNumber];
-		if (obj->loaded)
+
 		{
 			obj->Hidden = true;
 			obj->collision = AIPickupCollision;
@@ -813,7 +802,7 @@ static void StartObject(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_PORTAL];
-	if (obj->loaded)
+
 	{
 		//obj->Initialize = InitializePortal;
 		//obj->control = PortalControl;
@@ -821,13 +810,13 @@ static void StartObject(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_WATERFALLSS1];
-	if (obj->loaded)
+
 	{
 		obj->control = nullptr;
 	}
 
 	obj = &Objects[ID_WATERFALLSS2];
-	if (obj->loaded)
+
 	{
 		obj->control = nullptr;
 	}
@@ -836,7 +825,7 @@ static void StartObject(ObjectInfo *obj)
 static void StartTrap(ObjectInfo *obj)
 {
 	obj = &Objects[ID_PROPELLER_H];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeVentilator;
 		obj->control = ControlVentilator;
@@ -844,7 +833,7 @@ static void StartTrap(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_PROPELLER_V];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeVentilator;
 		obj->control = ControlVentilator;
@@ -852,13 +841,13 @@ static void StartTrap(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_ELECTRICAL_CABLES];
-	if (obj->loaded)
+
 	{
 		obj->control = ElectricityWiresControl;
 	}
 
 	obj = &Objects[ID_ROME_HAMMER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeRomeHammer;
 		obj->collision = GenericSphereBoxCollision;
@@ -867,14 +856,14 @@ static void StartTrap(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_FALLING_CEILING];
-	if (obj->loaded)
+
 	{
 		obj->collision = TrapCollision;
 		obj->control = ControlFallingCeiling;
 	}
 
 	obj = &Objects[ID_ROLLINGBALL];
-	if (obj->loaded)
+
 	{
 		obj->collision = RollingBallCollision;
 		obj->control = RollingBallControl;
@@ -883,7 +872,7 @@ static void StartTrap(ObjectInfo *obj)
 	}
 	
 	obj = &Objects[ID_CLASSIC_ROLLING_BALL];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeClassicRollingBall;
 		obj->control = ClassicRollingBallControl;
@@ -892,7 +881,7 @@ static void StartTrap(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_BIG_ROLLING_BALL];
-	if (obj->loaded)
+
 	{
 		obj->collision = ClassicRollingBallCollision;
 		obj->control = ClassicRollingBallControl;
@@ -901,7 +890,7 @@ static void StartTrap(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_GEN_SLOT3];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeGenSlot3;
 		obj->collision = HybridCollision;
@@ -910,14 +899,14 @@ static void StartTrap(ObjectInfo *obj)
 
 	// TODO: Not decompiled. -- TokyoSU, 2023.01.12
 	obj = &Objects[ID_GEN_SLOT4];
-	if (obj->loaded)
+
 	{
 		//obj->Initialize = InitializeGenSlot4;
 		//obj->control = GenSlot4Control;
 	}
 
 	obj = &Objects[ID_EXPLOSION];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeExplosion;
 		obj->control = ControlExplosion;
@@ -925,7 +914,7 @@ static void StartTrap(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_LASER_BARRIER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeLaserBarrier;
 		obj->control = ControlLaserBarrier;
@@ -934,7 +923,7 @@ static void StartTrap(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_LASER_BEAM];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeLaserBeam;
 		obj->control = ControlLaserBeam;
@@ -943,7 +932,7 @@ static void StartTrap(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_MOVING_LASER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeMovingLaser;
 		obj->control = ControlMovingLaser;
@@ -955,7 +944,7 @@ static void StartTrap(ObjectInfo *obj)
 static void StartSwitch(ObjectInfo *obj)
 {
 	obj = &Objects[ID_RAISING_COG];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeRaisingCog;
 		obj->control = RaisingCogControl;
@@ -963,7 +952,7 @@ static void StartSwitch(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_CROWDOVE_SWITCH];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeCrowDoveSwitch;
 		obj->collision = CrowDoveSwitchCollision;
@@ -972,7 +961,7 @@ static void StartSwitch(ObjectInfo *obj)
 	}
 
 	obj = &Objects[ID_WRECKING_BALL];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeWreckingBall;
 		obj->collision = CollideWreckingBall;

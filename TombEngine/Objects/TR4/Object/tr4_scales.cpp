@@ -67,7 +67,7 @@ void ScalesControl(short itemNumber)
 
 			for (int i = sw - 1; i >= 0; i--)
 			{
-				if (g_Level.Items[itemNos[i]].ObjectNumber != ID_FLAME_EMITTER2)
+				if (g_Level.Items[itemNos[i]].GetBehaviour() != ID_FLAME_EMITTER2)
 					g_Level.Items[itemNos[i]].Flags = 1024;
 			}
 

@@ -78,7 +78,7 @@ namespace TEN::Entities::TR4
 			return;
 
 		auto* item = &g_Level.Items[itemNumber];
-		auto* object = &Objects[item->ObjectNumber];
+		auto* object = &Objects[item->GetBehaviour()];
 		auto* creature = GetCreatureInfo(item);
 
 		short angle = 0;
@@ -98,7 +98,7 @@ namespace TEN::Entities::TR4
 					{
 						auto* currentItem = &g_Level.Items[itemNumber];
 
-						if (currentItem->ObjectNumber == ID_TROOPS && currentItem->TriggerFlags == 1)
+						if (currentItem->GetBehaviour() == ID_TROOPS && currentItem->TriggerFlags == 1)
 						{
 							DisableEntityAI(itemNumber);
 							KillItem(itemNumber);
@@ -143,7 +143,7 @@ namespace TEN::Entities::TR4
 							auto* currentItem = &g_Level.Items[currentCreature->ItemNumber];
 							if (currentItem->ObjectNumber != ID_LARA)
 							{
-								if (currentItem->ObjectNumber != ID_BIG_SCORPION &&
+								if (currentItem->GetBehaviour() != ID_BIG_SCORPION &&
 									(!currentItem->IsLara() || creature->HurtByLara))
 								{
 									int distance = Vector3i::Distance(item->Pose.Position, currentItem->Pose.Position);
@@ -183,7 +183,7 @@ namespace TEN::Entities::TR4
 
 					// If chanced upon or  troop is close to death, do pincer attack.
 					if (Random::TestProbability(1 / 2.0f) ||
-						(creature->Enemy != nullptr && creature->Enemy->HitPoints <= 15 && creature->Enemy->ObjectNumber == ID_TROOPS))
+						(creature->Enemy != nullptr && creature->Enemy->HitPoints <= 15 && creature->Enemy->GetBehaviour() == ID_TROOPS))
 					{
 						item->Animation.TargetState = BSCORPION_STATE_PINCER_ATTACK;
 					}

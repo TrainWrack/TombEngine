@@ -151,19 +151,19 @@ namespace TEN::Entities::Vehicles
 		{
 		default:
 		case VehicleMountType::LevelStart:
-			SetAnimationFromSlot(*laraItem, ID_RUBBER_BOAT_LARA_ANIMS, RBOAT_ANIM_IDLE);
+			SetAnimationFromSlot(*laraItem, rBoatItem->Roles.RiderAnimationSlot, RBOAT_ANIM_IDLE);
 			break;
 
 		case VehicleMountType::Left:
-			SetAnimationFromSlot(*laraItem, ID_RUBBER_BOAT_LARA_ANIMS, RBOAT_ANIM_MOUNT_LEFT);
+			SetAnimationFromSlot(*laraItem, rBoatItem->Roles.RiderAnimationSlot, RBOAT_ANIM_MOUNT_LEFT);
 			break;
 
 		case VehicleMountType::Right:
-			SetAnimationFromSlot(*laraItem, ID_RUBBER_BOAT_LARA_ANIMS, RBOAT_ANIM_MOUNT_RIGHT);
+			SetAnimationFromSlot(*laraItem, rBoatItem->Roles.RiderAnimationSlot, RBOAT_ANIM_MOUNT_RIGHT);
 			break;
 
 		case VehicleMountType::Jump:
-			SetAnimationFromSlot(*laraItem, ID_RUBBER_BOAT_LARA_ANIMS, RBOAT_ANIM_MOUNT_JUMP);
+			SetAnimationFromSlot(*laraItem, rBoatItem->Roles.RiderAnimationSlot, RBOAT_ANIM_MOUNT_JUMP);
 			break;
 		}
 
@@ -190,7 +190,7 @@ namespace TEN::Entities::Vehicles
 		{
 			auto* item = &g_Level.Items[itemNumber2];
 
-			if (item->ObjectNumber == ID_RUBBER_BOAT && itemNumber2 != itemNumber && lara->Context.Vehicle != itemNumber2)
+			if (item->GetBehaviour() == ID_RUBBER_BOAT && itemNumber2 != itemNumber && lara->Context.Vehicle != itemNumber2)
 			{
 				int x = item->Pose.Position.x - boatItem->Pose.Position.x;
 				int z = item->Pose.Position.z - boatItem->Pose.Position.z;
@@ -623,18 +623,18 @@ namespace TEN::Entities::Vehicles
 		if (laraItem->HitPoints <= 0)
 		{
 			if (laraItem->Animation.ActiveState != RBOAT_STATE_DEATH)
-				SetAnimationFromSlot(*laraItem, ID_RUBBER_BOAT_LARA_ANIMS, RBOAT_ANIM_IDLE_DEATH);
+				SetAnimationFromSlot(*laraItem, rBoatItem->Roles.RiderAnimationSlot, RBOAT_ANIM_IDLE_DEATH);
 		}
 		else if (rBoatItem->Pose.Position.y < (rBoat->Water - CLICK(0.5f)) &&
 			rBoatItem->Animation.Velocity.y > 0)
 		{
 			if (laraItem->Animation.ActiveState != RBOAT_STATE_FALL)
-				SetAnimationFromSlot(*laraItem, ID_RUBBER_BOAT_LARA_ANIMS, RBOAT_ANIM_LEAP_START);
+				SetAnimationFromSlot(*laraItem, rBoatItem->Roles.RiderAnimationSlot, RBOAT_ANIM_LEAP_START);
 		}
 		else if (collide)
 		{
 			if (laraItem->Animation.ActiveState != RBOAT_STATE_HIT)
-				SetAnimationFromSlot(*laraItem, ID_RUBBER_BOAT_LARA_ANIMS, collide);
+				SetAnimationFromSlot(*laraItem, rBoatItem->Roles.RiderAnimationSlot, collide);
 		}
 		else
 		{

@@ -365,9 +365,6 @@ namespace TEN::Renderer
 
 	void Renderer::PrepareFireflies(RenderView& view)
 	{
-		if (!Objects[ID_FIREFLY_EMITTER].loaded)
-			return;
-
 		for (auto& firefly : FireflySwarm)
 		{
 			if (!firefly.on)
@@ -386,7 +383,8 @@ namespace TEN::Renderer
 
 			// Disallow sprites out of bounds.
 			int spriteIndex = Objects[firefly.SpriteSeqID].meshIndex + firefly.SpriteID;
-			spriteIndex = std::clamp(spriteIndex, 0, (int)_sprites.size());
+			if (spriteIndex < 0 || spriteIndex >= (int)_sprites.size())
+                continue;
 
 			AddSpriteBillboard(
 				&_sprites[spriteIndex],
@@ -643,7 +641,8 @@ namespace TEN::Renderer
 
 				// Disallow sprites out of bounds.
 				int spriteIndex = Objects[particle.SpriteSeqID].meshIndex + particle.SpriteID;
-				spriteIndex = std::clamp(spriteIndex, 0, (int)_sprites.size());
+				if (spriteIndex < 0 || spriteIndex >= (int)_sprites.size())
+                continue;
 
 				auto* sprite = particle.SpriteID == VIDEO_SPRITE_ID ? &_videoSprite : &_sprites[spriteIndex];
 				

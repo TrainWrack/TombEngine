@@ -556,8 +556,8 @@ void AlertAllGuards(short itemNumber)
 			continue;
 
 		auto* target = &g_Level.Items[creature->ItemNumber];
-		short objNumber = g_Level.Items[itemNumber].ObjectNumber;
-		if (objNumber == target->ObjectNumber)
+		short objNumber = g_Level.Items[itemNumber].GetBehaviour();
+		if (objNumber == target->GetBehaviour())
 		{
 			if (target->Status == ITEM_ACTIVE)
 				creature->Alerted = true;
@@ -745,7 +745,7 @@ bool CreaturePathfind(ItemInfo* item, Vector3i prevPos, short angle, short tilt)
 
 	// Get the next box on the path (for nonLot creatures, just use current box).
 	int nextBox;
-	if (!Objects[item->ObjectNumber].nonLot)
+	if (!Objects[item->GetBehaviour()].nonLot)
 	{
 		nextBox = LOT->Node[floor->PathfindingBoxID].exitBox;
 	}
@@ -810,7 +810,7 @@ bool CreaturePathfind(ItemInfo* item, Vector3i prevPos, short angle, short tilt)
 			{
 				height = g_Level.PathfindingBoxes[floor->PathfindingBoxID].height;
 
-				if (!Objects[item->ObjectNumber].nonLot)
+				if (!Objects[item->GetBehaviour()].nonLot)
 					nextBox = LOT->Node[floor->PathfindingBoxID].exitBox;
 				else
 					nextBox = floor->PathfindingBoxID;
@@ -838,7 +838,7 @@ bool CreaturePathfind(ItemInfo* item, Vector3i prevPos, short angle, short tilt)
 		if (floor->PathfindingBoxID != NO_VALUE)
 		{
 			height = g_Level.PathfindingBoxes[floor->PathfindingBoxID].height;
-			if (!Objects[item->ObjectNumber].nonLot)
+			if (!Objects[item->GetBehaviour()].nonLot)
 			{
 				nextBox = LOT->Node[floor->PathfindingBoxID].exitBox;
 			}
@@ -864,7 +864,7 @@ bool CreaturePathfind(ItemInfo* item, Vector3i prevPos, short angle, short tilt)
 	int z = item->Pose.Position.z;
 	xPos = x & WALL_MASK; // Position within sector (0-1023).
 	zPos = z & WALL_MASK;
-	short radius = Objects[item->ObjectNumber].radius;
+	short radius = item->GetRadius();
 	shiftX = 0;
 	shiftZ = 0;
 
@@ -958,7 +958,7 @@ bool CreaturePathfind(ItemInfo* item, Vector3i prevPos, short angle, short tilt)
 	// Check for collision with other creatures and turn to avoid.
 
 	short biffAngle;
-	if (item->ObjectNumber != ID_TYRANNOSAUR && item->Animation.Velocity.z && item->HitPoints > 0)
+	if (item->GetBehaviour() != ID_TYRANNOSAUR && item->Animation.Velocity.z && item->HitPoints > 0)
 		biffAngle = CreatureCreature(item->Index);
 	else
 		biffAngle = 0;
@@ -1141,7 +1141,7 @@ bool CreaturePathfind(ItemInfo* item, Vector3i prevPos, short angle, short tilt)
 		floor = GetFloor(item->Pose.Position.x, y, item->Pose.Position.z, &roomNumber);
 		ceiling = GetCeiling(floor, item->Pose.Position.x, y, item->Pose.Position.z);
 
-		if (item->ObjectNumber == ID_TYRANNOSAUR || item->ObjectNumber == ID_SHIVA || item->ObjectNumber == ID_CLAW_MUTANT)
+		if (item->GetBehaviour() == ID_TYRANNOSAUR || item->GetBehaviour() == ID_SHIVA || item->GetBehaviour() == ID_CLAW_MUTANT)
 			top = CLICK(3);
 		else
 			top = bounds.Y1; // TODO: check if Y1 or Y2
@@ -1177,7 +1177,7 @@ void CreatureKill(ItemInfo* creatureItem, int creatureAnimNumber, int playerExtr
 {
 	if (!Objects[ID_LARA_EXTRA_ANIMS].loaded ||
 		Objects[ID_LARA_EXTRA_ANIMS].Animations.size() <= playerExtraAnimNumber || Objects[ID_LARA_EXTRA_ANIMS].Animations[playerExtraAnimNumber].Frames.size() <= 1 ||
-		Objects[creatureItem->ObjectNumber].Animations.size() <= creatureAnimNumber || Objects[creatureItem->ObjectNumber].Animations[creatureAnimNumber].Frames.size() <= 1)
+		Objects[creatureItem->Animation.AnimObjectID].Animations.size() <= creatureAnimNumber || Objects[creatureItem->Animation.AnimObjectID].Animations[creatureAnimNumber].Frames.size() <= 1)
 	{
 		TENLog(fmt::format("Impossible to perform kill animation for object {}: animation data missing.", GetObjectName(creatureItem->ObjectNumber)), LogLevel::Warning);
 		return;
@@ -1476,7 +1476,7 @@ void CreatureHealth(ItemInfo* item)
 			item->HitPoints--;
 	}
 
-	if (!Objects[item->ObjectNumber].WaterCreature() &&
+	if (!Objects[item->GetBehaviour()].WaterCreature() &&
 		TestEnvironment(RoomEnvFlags::ENV_FLAG_WATER, &g_Level.Rooms[item->RoomNumber]))
 	{
 		auto bounds = GameBoundingBox(item);
@@ -1493,9 +1493,9 @@ void CreatureDie(int itemNumber, bool doExplosion, bool forceExplosion)
 	if (doExplosion)
 	{
 		const auto& item = g_Level.Items[itemNumber];
-		const auto& object = Objects[item.ObjectNumber];
+		const auto& object = Objects[item.GetBehaviour()];
 
-		switch (object.hitEffect)
+		switch (item.GetHitEffect())
 		{
 		case HitEffect::Blood:
 			flags |= BODY_DO_EXPLOSION | BODY_GIBS;
@@ -1578,11 +1578,11 @@ bool BadFloor(int x, int y, int z, int boxHeight, int nextHeight, short roomNumb
 int CreatureCreature(short itemNumber)
 {
 	auto* item = &g_Level.Items[itemNumber];
-	auto* object = &Objects[item->ObjectNumber];
+	auto* object = &Objects[item->GetBehaviour()];
 
 	int x = item->Pose.Position.x;
 	int z = item->Pose.Position.z;
-	short radius = object->radius;
+	short radius = item->GetRadius();
 
 	auto* room = &g_Level.Rooms[item->RoomNumber];
 
@@ -1602,7 +1602,7 @@ int CreatureCreature(short itemNumber)
 			else
 				distance = zDistance + (xDistance >> 1);  
 
-			if (distance < radius + Objects[otherItem.ObjectNumber].radius)
+			if (distance < radius + otherItem.GetRadius())
 				return phd_atan(otherItem.Pose.Position.z - z, otherItem.Pose.Position.x - x) - item->Pose.Orientation.y;
 		}
 	}
@@ -2108,7 +2108,7 @@ bool CreatureActive(short itemNumber)
 	auto* item = &g_Level.Items[itemNumber];
 
 	// Object is not a creature.
-	if (!Objects[item->ObjectNumber].intelligent)
+	if (!Objects[item->GetBehaviour()].intelligent)
 		return false;
 
 	// Object is already dead.
@@ -2181,27 +2181,27 @@ bool IsCreatureVaultAvailable(ItemInfo* item, int stepCount)
 	switch (stepCount)
 	{
 	case -4:
-		return (item->ObjectNumber != ID_SMALL_SPIDER);
+		return (item->GetBehaviour() != ID_SMALL_SPIDER);
 
 	case -3:
-		return (item->ObjectNumber != ID_CIVVY &&
-				item->ObjectNumber != ID_MP_WITH_STICK &&
-				item->ObjectNumber != ID_YETI &&
-				item->ObjectNumber != ID_LIZARD &&
-				item->ObjectNumber != ID_APE &&
-				item->ObjectNumber != ID_SMALL_SPIDER &&
-			    item->ObjectNumber != ID_SOPHIA_LEIGH_BOSS);
+		return (item->GetBehaviour() != ID_CIVVY &&
+				item->GetBehaviour() != ID_MP_WITH_STICK &&
+				item->GetBehaviour() != ID_YETI &&
+				item->GetBehaviour() != ID_LIZARD &&
+				item->GetBehaviour() != ID_APE &&
+				item->GetBehaviour() != ID_SMALL_SPIDER &&
+			    item->GetBehaviour() != ID_SOPHIA_LEIGH_BOSS);
 
 	case -2:
-		return (item->ObjectNumber != ID_BADDY1 &&
-				item->ObjectNumber != ID_BADDY2 &&
-				item->ObjectNumber != ID_CIVVY &&
-				item->ObjectNumber != ID_MP_WITH_STICK &&
-				item->ObjectNumber != ID_YETI &&
-				item->ObjectNumber != ID_LIZARD &&
-				item->ObjectNumber != ID_APE &&
-				item->ObjectNumber != ID_SMALL_SPIDER &&
-				item->ObjectNumber != ID_SOPHIA_LEIGH_BOSS);
+		return (item->GetBehaviour() != ID_BADDY1 &&
+				item->GetBehaviour() != ID_BADDY2 &&
+				item->GetBehaviour() != ID_CIVVY &&
+				item->GetBehaviour() != ID_MP_WITH_STICK &&
+				item->GetBehaviour() != ID_YETI &&
+				item->GetBehaviour() != ID_LIZARD &&
+				item->GetBehaviour() != ID_APE &&
+				item->GetBehaviour() != ID_SMALL_SPIDER &&
+				item->GetBehaviour() != ID_SOPHIA_LEIGH_BOSS);
 	}
 
 	return true;
@@ -2301,7 +2301,7 @@ void GetAITarget(CreatureInfo* creature)
 
 	short enemyObjectNumber;
 	if (enemy)
-		enemyObjectNumber = enemy->ObjectNumber;
+		enemyObjectNumber = enemy->GetBehaviour();
 	else
 		enemyObjectNumber = NO_VALUE;
 
@@ -2553,7 +2553,7 @@ void CreatureAIInfo(ItemInfo* item, AI_INFO* AI)
 	if (!item->IsCreature())
 		return;
 
-	auto* object = &Objects[item->ObjectNumber];
+	auto* object = &Objects[item->GetBehaviour()];
 	auto* creature = GetCreatureInfo(item);
 	auto* enemy = creature->Enemy.Get();
 
@@ -2983,7 +2983,7 @@ Vector3i PredictTargetPosition(ItemInfo& sourceItem, ItemInfo& targetItem, Vecto
 	if (!sourceItem.IsCreature() || predictionFactor <= EPSILON)
 		return targetPos;
 
-	if (Objects[sourceItem.ObjectNumber].nonLot)
+	if (Objects[sourceItem.GetBehaviour()].nonLot)
 		return targetPos;
 
 	float distance = Vector3i::Distance(targetPos, sourcePos);

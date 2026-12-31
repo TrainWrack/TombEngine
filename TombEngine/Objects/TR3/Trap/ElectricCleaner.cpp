@@ -116,7 +116,7 @@ namespace TEN::Entities::Traps
 		{
 			for (auto* itemPtr : collObjects.Items)
 			{
-				const auto& object = Objects[itemPtr->ObjectNumber];
+				const auto& object = Objects[itemPtr->GetBehaviour()];
 
 				if (object.intelligent)
 				{
@@ -179,7 +179,7 @@ namespace TEN::Entities::Traps
 	void ControlElectricCleaner(short itemNumber)
 	{
 		auto& item = g_Level.Items[itemNumber];
-		const auto& object = Objects[item.ObjectNumber];
+		const auto& object = Objects[item.GetBehaviour()];
 
 		auto& moveVel = item.ItemFlags[2];
 

@@ -5,6 +5,7 @@ constexpr auto NUM_RATS = 32;
 
 struct RatData
 {
+    GAME_OBJECT_ID SourceSlot = ID_NO_OBJECT;
 	unsigned char On;
 	Pose Pose;
 	short RoomNumber;

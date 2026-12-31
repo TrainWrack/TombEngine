@@ -63,8 +63,8 @@ namespace TEN::Entities::Generic
 		auto& pushable = GetPushableInfo(pushableItem);
 
 		bool wasBuoyant = pushable.IsBuoyant;
-		bool isSolid = pushableItem.ObjectNumber >= ID_PUSHABLE_OBJECT_CLIMBABLE1 &&
-					   pushableItem.ObjectNumber <= ID_PUSHABLE_OBJECT_CLIMBABLE10;
+		bool isSolid = pushableItem.GetBehaviour() >= ID_PUSHABLE_OBJECT_CLIMBABLE1 &&
+					   pushableItem.GetBehaviour() <= ID_PUSHABLE_OBJECT_CLIMBABLE10;
 
 		// Read OCB flags.
 		int ocb = pushableItem.TriggerFlags;
@@ -102,8 +102,8 @@ namespace TEN::Entities::Generic
 		pushable.Height = GetPushableHeight(pushableItem);
 
 		// Set climbable.
-		if (pushableItem.ObjectNumber >= ID_PUSHABLE_OBJECT_CLIMBABLE1 &&
-			pushableItem.ObjectNumber <= ID_PUSHABLE_OBJECT_CLIMBABLE10)
+		if (pushableItem.GetBehaviour() >= ID_PUSHABLE_OBJECT_CLIMBABLE1 &&
+			pushableItem.GetBehaviour() <= ID_PUSHABLE_OBJECT_CLIMBABLE10)
 		{
 			pushable.UseRoomCollision = true;
 			pushable.UseBridgeCollision = true;

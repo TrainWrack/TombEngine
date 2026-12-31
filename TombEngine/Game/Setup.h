@@ -94,6 +94,7 @@ struct ObjectInfo
 	bool isPuzzleHole			= false;
 	bool Hidden				= false;
 
+    std::array<unsigned char, 64> JointFlags = {};
 	unsigned int explodableMeshbits;
 
 	std::vector<AnimData> Animations = {};

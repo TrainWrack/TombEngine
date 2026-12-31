@@ -17,6 +17,7 @@
 #include "Game/Lara/lara_tests.h"
 #include "Game/savegame.h"
 #include "Game/Setup.h"
+#include "Game/StructuralRoles.h"
 #include "Math/Math.h"
 #include "Sound/sound.h"
 #include "Specific/clock.h"
@@ -436,20 +437,10 @@ namespace TEN::Entities::Effects
 		auto* item = &g_Level.Items[itemNumber];
 
 		if (item->TriggerFlags >= 3)
-		{
-			for (int i = 0; i < g_Level.NumItems; i++)
-			{
-				auto* currentItem = &g_Level.Items[i];
-
-				if (currentItem->ObjectNumber == ID_ANIMATING3)
-				{
-					if (currentItem->TriggerFlags == item->TriggerFlags)
-						item->ItemFlags[2] = i;
-					else if (currentItem->TriggerFlags == 0)
-						item->ItemFlags[3] = i;
-				}
-			}
-		}
+        {
+            item->ItemFlags[2] = (short)FindPlacedPart(*item, item->Roles.ArcTargetSlot, "ArcTargetSlot", item->TriggerFlags, true);
+            item->ItemFlags[3] = (short)FindPlacedPart(*item, item->Roles.ArcTargetSlot, "ArcTargetSlot", 0, true);
+        }
 	}
 
 	void FlameEmitter3Control(short itemNumber)
@@ -486,7 +477,11 @@ namespace TEN::Entities::Effects
 				if (item->TriggerFlags >= 3 && !(GlobalCounter & 1))
 				{
 					short targetItemNumber = item->ItemFlags[((GlobalCounter >> 2) & 1) + 2];
-					auto* targetItem = &g_Level.Items[targetItemNumber];
+                    if (targetItemNumber < 0 || targetItemNumber >= g_Level.NumItems ||
+                        g_Level.Items[targetItemNumber].ObjectNumber != item->Roles.ArcTargetSlot)
+                        return;
+
+                    auto* targetItem = &g_Level.Items[targetItemNumber];
 
 					target = GetJointPosition(targetItem, 0, Vector3i(0, -64, 20)).ToVector3();
 
@@ -591,12 +586,12 @@ namespace TEN::Entities::Effects
 			laraItem->Animation.AnimNumber != LA_STAND_IDLE ||
 			laraItem->Animation.IsAirborne)
 		{
-			if (item->ObjectNumber == ID_BURNING_ROOTS)
+            if (item->GetBehaviour() == ID_BURNING_ROOTS)
 				ObjectCollision(itemNumber, laraItem, coll);
 		}
 		else
 		{
-			switch (item->ObjectNumber)
+            switch (item->GetBehaviour())
 			{
 			case ID_FLAME_EMITTER:
 				FireBounds.BoundingBox.X1 = -256;
@@ -631,7 +626,7 @@ namespace TEN::Entities::Effects
 
 			if (TestLaraPosition(FireBounds, item, laraItem))
 			{
-				if (item->ObjectNumber == ID_BURNING_ROOTS)
+                if (item->GetBehaviour() == ID_BURNING_ROOTS)
 					laraItem->Animation.AnimNumber = LA_TORCH_LIGHT_5;
 				else
 				{
@@ -670,7 +665,7 @@ namespace TEN::Entities::Effects
 					const auto& lara = *GetLaraInfo(laraItem);
 
 					item->Flags |= CODE_BITS;
-					item->ItemFlags[3] = (item->ObjectNumber != ID_FLAME_EMITTER3) ? UCHAR_MAX : 0;
+                    item->ItemFlags[3] = (item->GetBehaviour() != ID_FLAME_EMITTER3) ? UCHAR_MAX : 0;
 					item->Status = ITEM_ACTIVE;
 					item->Model.Color = Vector4(lara.Torch.CurrentColor.x, lara.Torch.CurrentColor.y, lara.Torch.CurrentColor.z, 1.0f);
 

@@ -21,7 +21,7 @@ void InitializeEffectsObjects()
 	}
 
 	obj = &Objects[ID_FLAME_EMITTER];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeFlameEmitter;
 		obj->collision = FlameEmitterCollision;
@@ -30,7 +30,7 @@ void InitializeEffectsObjects()
 	}
 
 	obj = &Objects[ID_FLAME_EMITTER2];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeFlameEmitter2;
 		obj->collision = FlameEmitterCollision;
@@ -39,7 +39,7 @@ void InitializeEffectsObjects()
 	}
 
 	obj = &Objects[ID_FLAME_EMITTER3];
-	if (obj->loaded)
+
 	{
 		obj->Initialize = InitializeFlameEmitter3;
 		obj->control = FlameEmitter3Control;
@@ -49,7 +49,7 @@ void InitializeEffectsObjects()
 	InitProjectile(obj, ControlEnemyMissile, ID_ENERGY_BUBBLES, true);
 
 	obj = &Objects[ID_LENS_FLARE];
-	if (obj->loaded)
+
 	{
 		obj->Hidden = true;
 		obj->control = ControlLensFlare;

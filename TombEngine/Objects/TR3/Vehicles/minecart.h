@@ -14,6 +14,6 @@ namespace TEN::Entities::Vehicles
 
 	bool MinecartControl(ItemInfo* laraItem);
 
-	void MinecartWrenchTake(MinecartInfo* minecart, ItemInfo* laraItem);
+	void MinecartWrenchTake(ItemInfo* minecartItem, ItemInfo* laraItem);
 	void MinecartWrenchPut(MinecartInfo* minecart, ItemInfo* laraItem);
 }

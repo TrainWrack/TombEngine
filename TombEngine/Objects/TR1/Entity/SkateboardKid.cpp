@@ -7,6 +7,7 @@
 #include "Game/misc.h"
 #include "Game/people.h"
 #include "Game/Setup.h"
+#include "Game/StructuralRoles.h"
 #include "Math/Math.h"
 #include "Specific/trutils.h"
 #include "Sound/sound.h"
@@ -62,34 +63,23 @@ namespace TEN::Entities::Creatures::TR1
 		KID_ANIM_DEATH = 13
 	};
 
-	static void SpawnSkateboard(ItemInfo& item)
-	{
-		int skateItemNumber = CreateItem();
-		if (skateItemNumber == NO_VALUE)
-			return;
-
-		auto& skate = g_Level.Items[skateItemNumber];
-
-		skate.ObjectNumber = ID_SKATEBOARD;
-		skate.Pose.Position = item.Pose.Position;
-		skate.Pose.Orientation = item.Pose.Orientation;
-		skate.StartPose = item.StartPose;
-		skate.Model.Color = item.Model.Color;
-		skate.RoomNumber = item.RoomNumber;
-
-		InitializeItem(skateItemNumber);
-		AddActiveItem(skateItemNumber);
-
-		skate.Active = false;
-		skate.Status = ITEM_INVISIBLE;
-		item.ItemFlags[0] = skateItemNumber;
-	}
-
 	void InitializeSkateboardKid(short itemNumber)
-	{
-		auto& item = g_Level.Items[itemNumber];
-		InitializeCreature(itemNumber);
-		SpawnSkateboard(item);
+    {
+        auto& item = g_Level.Items[itemNumber];
+        short index = SpawnStructuralPart(item, item.Roles.SkateboardSlot, ID_SKATEBOARD);
+        item.ItemFlags[0] = index;
+        if (index == NO_VALUE)
+        {
+            item.Collidable = false;
+            item.Status = ITEM_INVISIBLE;
+            RemoveActiveItem(itemNumber);
+            return;
+        }
+
+        auto& skate = g_Level.Items[index];
+        skate.Model.Color = item.Model.Color;
+        skate.Status = ITEM_INVISIBLE;
+        InitializeCreature(itemNumber);
 	}
 
 	static void SkateboardKidShoot(ItemInfo& item, AI_INFO& ai, short headingAngle, int damage)
@@ -119,7 +109,7 @@ namespace TEN::Entities::Creatures::TR1
 
 		auto& item = g_Level.Items[itemNumber];
 
-		if (item.ItemFlags[0] == NO_VALUE)
+        if (!IsStructuralPart(item, item.Roles.SkateboardSlot, ID_SKATEBOARD))
 		{
 			TENLog(fmt::format("Failed to handle skateboard kid control (moveable {}). The skateboard is missing.", itemNumber));
 			return;

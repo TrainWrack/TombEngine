@@ -1455,11 +1455,11 @@ bool CheckItemCollideCamera(ItemInfo* item)
 {
 	bool isCloseEnough = Vector3i::Distance(item->Pose.Position, Camera.pos.ToVector3i()) <= COLL_CHECK_THRESHOLD;
 
-	if (!isCloseEnough || !item->Collidable || item->Status == ITEM_INVISIBLE || item->IsLara() || Objects[item->ObjectNumber].Hidden)
+	if (!isCloseEnough || !item->Collidable || item->Status == ITEM_INVISIBLE || item->IsLara() || Objects[item->GetBehaviour()].Hidden)
 		return false;
 
 	// TODO: Find a better way to define objects which are collidable with camera.
-	auto* object = &Objects[item->ObjectNumber];
+	auto* object = &Objects[item->GetBehaviour()];
 	if (object->intelligent || object->isPickup || object->isPuzzleHole || object->collision == nullptr)
 		return false;
 

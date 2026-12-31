@@ -1866,7 +1866,7 @@ bool TestLaraPoleCollision(ItemInfo* item, CollisionInfo* coll, bool goingUp, fl
 
 		for (const auto* itemPtr : collObjects.Items)
 		{
-			if (itemPtr->ObjectNumber != ID_POLEROPE)
+			if (itemPtr->GetBehaviour() != ID_POLEROPE)
 				continue;
 
 			auto poleBox = GameBoundingBox(itemPtr).ToBoundingOrientedBox(itemPtr->Pose);
@@ -1911,8 +1911,8 @@ static LadderObject* GetInteractedLadder(const ItemInfo& playerItem)
 		return nullptr;
 
 	auto& ladderItem = g_Level.Items[itemNumber];
-	if (ladderItem.ObjectNumber != ID_LADDER_ONE_SIDED &&
-		ladderItem.ObjectNumber != ID_LADDER_DOUBLE_SIDED)
+	if (ladderItem.GetBehaviour() != ID_LADDER_ONE_SIDED &&
+		ladderItem.GetBehaviour() != ID_LADDER_DOUBLE_SIDED)
 	{
 		return nullptr;
 	}

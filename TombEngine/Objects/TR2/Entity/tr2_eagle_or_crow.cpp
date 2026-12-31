@@ -41,7 +41,7 @@ namespace TEN::Entities::Creatures::TR2
 
 		InitializeCreature(itemNumber);
 
-		if (item->ObjectNumber == ID_CROW)
+		if (item->GetBehaviour() == ID_CROW)
 		{
 			item->Animation.AnimNumber = 14;
 			item->Animation.FrameNumber = 0;
@@ -76,7 +76,7 @@ namespace TEN::Entities::Creatures::TR2
 					item->Animation.IsAirborne = false;
 					item->Animation.TargetState = 5;
 					item->Pose.Position.y = item->Floor;
-					AlignEntityToSurface(item, Vector2(Objects[item->ObjectNumber].radius));
+					AlignEntityToSurface(item, Vector2(item->GetRadius()));
 				}
 
 				break;
@@ -86,7 +86,7 @@ namespace TEN::Entities::Creatures::TR2
 				break;
 
 			default:
-				if (item->ObjectNumber == ID_CROW)
+				if (item->GetBehaviour() == ID_CROW)
 					item->Animation.AnimNumber = 1;
 				else
 					item->Animation.AnimNumber = 8;
@@ -160,7 +160,7 @@ namespace TEN::Entities::Creatures::TR2
 				{
 					DoDamage(creature->Enemy, 20);
 
-					if (item->ObjectNumber == ID_CROW)
+					if (item->GetBehaviour() == ID_CROW)
 						CreatureEffect(item, CrowBite, DoBloodSplat);
 					else
 						CreatureEffect(item, EagleBite, DoBloodSplat);

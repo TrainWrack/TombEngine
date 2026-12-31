@@ -183,7 +183,8 @@ namespace TEN::Entities::TR4
 			item.Flags |= 1;
 			item.Status = ITEM_DEACTIVATED;
 
-			RemoveAllItemsInRoom(item.RoomNumber, ID_SMOKE_EMITTER_BLACK);
+            if (item.Roles.SmokeEmitterSlot != ID_NO_OBJECT)
+                RemoveAllItemsInRoom(item.RoomNumber, item.Roles.SmokeEmitterSlot);
 
 			TriggerExplosionSparks(item.Pose.Position.x, item.Pose.Position.y - CLICK(3), item.Pose.Position.z, 3, -2, 0, item.RoomNumber);
 			for (int i = 0; i < 2; i++)

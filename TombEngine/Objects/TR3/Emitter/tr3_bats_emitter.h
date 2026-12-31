@@ -10,6 +10,7 @@ namespace TEN::Entities::TR3
 
 	struct Tr3BatData
 	{
+        GAME_OBJECT_ID SourceSlot = ID_NO_OBJECT;
 		bool On = false;
 		Pose Pose = {};
 		short RoomNumber = NO_VALUE;

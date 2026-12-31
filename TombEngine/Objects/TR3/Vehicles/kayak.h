@@ -12,7 +12,7 @@ namespace TEN::Entities::Vehicles
 	void KayakPlayerCollision(short itemNumber, ItemInfo* laraItem, CollisionInfo* coll);
 	void DoKayakMount(ItemInfo* kayakItem, ItemInfo* laraItem, VehicleMountType mountType);
 
-	void KayakPaddleTake(KayakInfo* kayak, ItemInfo* laraItem);
+	void KayakPaddleTake(ItemInfo* kayakItem, ItemInfo* laraItem);
 	void KayakPaddlePut(KayakInfo* kayak, ItemInfo* laraItem);
 
 	void KayakDoRipple(ItemInfo* kayakItem, int xOffset, int zOffset);
@@ -25,7 +25,7 @@ namespace TEN::Entities::Vehicles
 	void KayakToBackground(ItemInfo* kayakItem, ItemInfo* laraItem);
 	void KayakUserInput(ItemInfo* kayakItem, ItemInfo* laraItem);
 	void KayakToItemCollision(ItemInfo* kayakItem, ItemInfo* laraItem);
-	void KayakLaraRapidsDrown(ItemInfo* laraItem);
+	bool TryDrownInRapids(ItemInfo* laraItem);
 	bool KayakControl(ItemInfo* laraItem);
 	void KayakItemControl(short itemNumber);
 }

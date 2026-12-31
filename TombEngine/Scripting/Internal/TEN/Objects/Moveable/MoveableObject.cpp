@@ -623,7 +623,7 @@ short Moveable::GetHP() const
 // @tparam int HP The amount of HP to give the moveable.
 void Moveable::SetHP(short hp)
 {
-	if (Objects[_moveable->ObjectNumber].intelligent && hp < 0)
+	if (Objects[_moveable->GetBehaviour()].intelligent && hp < 0)
 	{
 		if (hp != NOT_TARGETABLE)
 		{
@@ -641,7 +641,7 @@ void Moveable::SetHP(short hp)
 // @treturn int The moveable's slot default hit points.
 short Moveable::GetSlotHP() const
 {
-	return Objects[_moveable->ObjectNumber].HitPoints;
+	return _moveable->GetStartingHP();
 }
 
 /// Get OCB (object code bit) of the moveable.
@@ -1398,7 +1398,7 @@ void Moveable::SetVisible(bool isVisible)
 {
 	if (!isVisible)
 	{
-		if (Objects[_moveable->ObjectNumber].intelligent)
+		if (Objects[_moveable->GetBehaviour()].intelligent)
 		{
 			DisableItem();
 		}
@@ -1414,7 +1414,7 @@ void Moveable::SetVisible(bool isVisible)
 	}
 	else
 	{
-		if (Objects[_moveable->ObjectNumber].intelligent)
+		if (Objects[_moveable->GetBehaviour()].intelligent)
 		{
 			if(!(_moveable->Flags & IFLAG_KILLED))
 			{

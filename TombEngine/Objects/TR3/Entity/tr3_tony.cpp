@@ -526,7 +526,7 @@ namespace TEN::Entities::Creatures::TR3
 		{
 			// Immune to damage until flying and idle.
 			if (item->ItemFlags[3] != 2)
-				item->HitPoints = Objects[item->ObjectNumber].HitPoints;
+				item->HitPoints = item->GetStartingHP();
 
 			AI_INFO ai;
 			CreatureAIInfo(item, &ai);

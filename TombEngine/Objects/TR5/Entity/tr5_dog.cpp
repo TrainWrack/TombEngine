@@ -45,12 +45,12 @@ namespace TEN::Entities::Creatures::TR5
 
 		auto* item = &g_Level.Items[itemNumber];
 		auto* creature = GetCreatureInfo(item);
-		auto* object = &Objects[item->ObjectNumber];
+		auto* object = &Objects[item->GetBehaviour()];
 
 		if (item->HitPoints <= 0)
 		{
 			if (item->Animation.AnimNumber == 1)
-				item->HitPoints = object->HitPoints;
+				item->HitPoints = item->GetStartingHP();
 			else if (item->Animation.ActiveState != 11)
 			{
 				item->Animation.AnimNumber = DogAnims[GetRandomControl() & 3];

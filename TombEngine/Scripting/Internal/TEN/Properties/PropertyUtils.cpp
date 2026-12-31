@@ -13,16 +13,6 @@ namespace TEN::Scripting::Properties
 {
 	void InitializeProperties()
 	{
-		// Global object type property application.
-		for (int objectID = 0; objectID < ID_NUMBER_OBJECTS; objectID++)
-		{
-			auto& object = Objects[objectID];
-			if (!object.loaded)
-				continue;
-
-			object.HitPoints = PropertyHandler::Get((GAME_OBJECT_ID)objectID, PropName_HitPoints, object.HitPoints);
-		}
-
 		// Per-item property application.
 		for (int i = 0; i < g_Level.NumItems; i++)
 		{

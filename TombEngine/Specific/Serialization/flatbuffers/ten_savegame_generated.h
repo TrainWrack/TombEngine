@@ -1714,6 +1714,7 @@ struct ItemT : public flatbuffers::NativeTable {
   std::unique_ptr<TEN::Serialization::Save::PropertyMapDataT> properties{};
   std::vector<std::unique_ptr<TEN::Serialization::Save::ItemCallbackT>> lua_callbacks{};
   std::unique_ptr<TEN::Serialization::Save::OffsetBlendData> offset_blend{};
+  int32_t behaviour_id = -1;
 };
 
 struct Item FLATBUFFERS_FINAL_CLASS : private flatbuffers::Table {
@@ -1766,7 +1767,8 @@ struct Item FLATBUFFERS_FINAL_CLASS : private flatbuffers::Table {
     VT_LUA_NAME = 88,
     VT_PROPERTIES = 90,
     VT_LUA_CALLBACKS = 92,
-    VT_OFFSET_BLEND = 94
+    VT_OFFSET_BLEND = 94,
+    VT_BEHAVIOUR_ID = 96
   };
   int32_t anim_object_id() const {
     return GetField<int32_t>(VT_ANIM_OBJECT_ID, 0);
@@ -1973,6 +1975,9 @@ struct Item FLATBUFFERS_FINAL_CLASS : private flatbuffers::Table {
   const TEN::Serialization::Save::OffsetBlendData *offset_blend() const {
     return GetStruct<const TEN::Serialization::Save::OffsetBlendData *>(VT_OFFSET_BLEND);
   }
+  int32_t behaviour_id() const {
+    return GetField<int32_t>(VT_BEHAVIOUR_ID, -1);
+  }
   bool Verify(flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<int32_t>(verifier, VT_ANIM_OBJECT_ID) &&
@@ -2029,6 +2034,7 @@ struct Item FLATBUFFERS_FINAL_CLASS : private flatbuffers::Table {
            verifier.VerifyVector(lua_callbacks()) &&
            verifier.VerifyVectorOfTables(lua_callbacks()) &&
            VerifyField<TEN::Serialization::Save::OffsetBlendData>(verifier, VT_OFFSET_BLEND) &&
+           VerifyField<int32_t>(verifier, VT_BEHAVIOUR_ID) &&
            verifier.EndTable();
   }
   ItemT *UnPack(const flatbuffers::resolver_function_t *_resolver = nullptr) const;
@@ -2266,6 +2272,9 @@ struct ItemBuilder {
   void add_offset_blend(const TEN::Serialization::Save::OffsetBlendData *offset_blend) {
     fbb_.AddStruct(Item::VT_OFFSET_BLEND, offset_blend);
   }
+  void add_behaviour_id(int32_t behaviour_id) {
+    fbb_.AddElement<int32_t>(Item::VT_BEHAVIOUR_ID, behaviour_id, -1);
+  }
   explicit ItemBuilder(flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -2324,8 +2333,10 @@ inline flatbuffers::Offset<Item> CreateItem(
     flatbuffers::Offset<flatbuffers::String> lua_name = 0,
     flatbuffers::Offset<TEN::Serialization::Save::PropertyMapData> properties = 0,
     flatbuffers::Offset<flatbuffers::Vector<flatbuffers::Offset<TEN::Serialization::Save::ItemCallback>>> lua_callbacks = 0,
-    const TEN::Serialization::Save::OffsetBlendData *offset_blend = 0) {
+    const TEN::Serialization::Save::OffsetBlendData *offset_blend = 0,
+    int32_t behaviour_id = -1) {
   ItemBuilder builder_(_fbb);
+  builder_.add_behaviour_id(behaviour_id);
   builder_.add_offset_blend(offset_blend);
   builder_.add_lua_callbacks(lua_callbacks);
   builder_.add_properties(properties);
@@ -2427,7 +2438,8 @@ inline flatbuffers::Offset<Item> CreateItemDirect(
     const char *lua_name = nullptr,
     flatbuffers::Offset<TEN::Serialization::Save::PropertyMapData> properties = 0,
     const std::vector<flatbuffers::Offset<TEN::Serialization::Save::ItemCallback>> *lua_callbacks = nullptr,
-    const TEN::Serialization::Save::OffsetBlendData *offset_blend = 0) {
+    const TEN::Serialization::Save::OffsetBlendData *offset_blend = 0,
+    int32_t behaviour_id = -1) {
   auto item_flags__ = item_flags ? _fbb.CreateVector<int32_t>(*item_flags) : 0;
   auto mesh_index__ = mesh_index ? _fbb.CreateVector<int32_t>(*mesh_index) : 0;
   auto mutators__ = mutators ? _fbb.CreateVectorOfStructs<TEN::Serialization::Save::MutatorData>(*mutators) : 0;
@@ -2480,7 +2492,8 @@ inline flatbuffers::Offset<Item> CreateItemDirect(
       lua_name__,
       properties,
       lua_callbacks__,
-      offset_blend);
+      offset_blend,
+      behaviour_id);
 }
 
 flatbuffers::Offset<Item> CreateItem(flatbuffers::FlatBufferBuilder &_fbb, const ItemT *_o, const flatbuffers::rehasher_function_t *_rehasher = nullptr);
@@ -11539,6 +11552,7 @@ inline void Item::UnPackTo(ItemT *_o, const flatbuffers::resolver_function_t *_r
   { auto _e = properties(); if (_e) _o->properties = std::unique_ptr<TEN::Serialization::Save::PropertyMapDataT>(_e->UnPack(_resolver)); }
   { auto _e = lua_callbacks(); if (_e) { _o->lua_callbacks.resize(_e->size()); for (flatbuffers::uoffset_t _i = 0; _i < _e->size(); _i++) { _o->lua_callbacks[_i] = std::unique_ptr<TEN::Serialization::Save::ItemCallbackT>(_e->Get(_i)->UnPack(_resolver)); } } }
   { auto _e = offset_blend(); if (_e) _o->offset_blend = std::unique_ptr<TEN::Serialization::Save::OffsetBlendData>(new TEN::Serialization::Save::OffsetBlendData(*_e)); }
+  { auto _e = behaviour_id(); _o->behaviour_id = _e; }
 }
 
 inline flatbuffers::Offset<Item> Item::Pack(flatbuffers::FlatBufferBuilder &_fbb, const ItemT* _o, const flatbuffers::rehasher_function_t *_rehasher) {
@@ -11595,6 +11609,7 @@ inline flatbuffers::Offset<Item> CreateItem(flatbuffers::FlatBufferBuilder &_fbb
   auto _properties = _o->properties ? CreatePropertyMapData(_fbb, _o->properties.get(), _rehasher) : 0;
   auto _lua_callbacks = _fbb.CreateVector<flatbuffers::Offset<TEN::Serialization::Save::ItemCallback>> (_o->lua_callbacks.size(), [](size_t i, _VectorArgs *__va) { return CreateItemCallback(*__va->__fbb, __va->__o->lua_callbacks[i].get(), __va->__rehasher); }, &_va );
   auto _offset_blend = _o->offset_blend ? _o->offset_blend.get() : 0;
+  auto _behaviour_id = _o->behaviour_id;
   return TEN::Serialization::Save::CreateItem(
       _fbb,
       _anim_object_id,
@@ -11642,7 +11657,8 @@ inline flatbuffers::Offset<Item> CreateItem(flatbuffers::FlatBufferBuilder &_fbb
       _lua_name,
       _properties,
       _lua_callbacks,
-      _offset_blend);
+      _offset_blend,
+      _behaviour_id);
 }
 
 inline FXInfoT *FXInfo::UnPack(const flatbuffers::resolver_function_t *_resolver) const {

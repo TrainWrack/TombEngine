@@ -230,7 +230,8 @@ namespace TEN::Entities::TR4
 		SoundEffect(SFX_TR4_WRAITH_WHISPERS, &item.Pose);
 
 		// HACK: HitPoints stores the wraith's target. NOTE: ``auto*`` makes some errors with wraith find its target in Release version. It works without ``*``.
-		auto target = item.ItemFlags[6] ? &g_Level.Items[item.ItemFlags[6]] : LaraItem;
+        int index = item.ItemFlags[6];
+        auto* target = (index > 0 && index < (int)g_Level.Items.size()) ? &g_Level.Items[index] : LaraItem;
 
 		// WRAITH4: Read property-driven behavior.
 		auto wraith4Color = Vector4::Zero;
@@ -241,7 +242,7 @@ namespace TEN::Entities::TR4
 		auto wraith4Damage = 0;
 		auto wraith4MeshID = 0;
 
-		if (item.ObjectNumber == ID_WRAITH4)
+		if (item.GetBehaviour() == ID_WRAITH4)
 		{
 			auto primaryColor          = PropertyHandler::Get<ScriptColor>(item, PropName_PrimaryColor, ScriptColor(255, 156, 0));
 			wraith4Color	           = Vector4(primaryColor.GetR() / (float)UCHAR_MAX, primaryColor.GetG() / (float)UCHAR_MAX, primaryColor.GetB() / (float)UCHAR_MAX, 1.0f);
@@ -267,7 +268,7 @@ namespace TEN::Entities::TR4
 		int distance;
 		int distancePlayer;
 
-		if (target->IsLara() || target->ObjectNumber == ID_WRAITH_TRAP)
+        if (target->IsLara() || target->ObjectNumber == item.Roles.TrapSlot)
 		{
 			x = target->Pose.Position.x - item.Pose.Position.x;
 			y = target->Pose.Position.y;
@@ -377,15 +378,15 @@ namespace TEN::Entities::TR4
 		{
 			auto& targetItem = g_Level.Items[linkItemNumber];
 
-			if (!targetItem.Active)
+            if (!targetItem.Active || targetItem.Index == item.Index)
 				continue;
 
-			if ((item.ObjectNumber == ID_WRAITH1 && targetItem.ObjectNumber == ID_WRAITH2) ||
-				(item.ObjectNumber == ID_WRAITH2 && targetItem.ObjectNumber == ID_WRAITH1) ||
-				(item.ObjectNumber == ID_WRAITH3 && targetItem.ObjectNumber == ID_WRAITH_TRAP) ||
-				(item.ObjectNumber == ID_WRAITH4 && wraith4TrapDeath && targetItem.ObjectNumber == ID_WRAITH_TRAP))
+			if ((item.GetBehaviour() == ID_WRAITH1 && targetItem.GetBehaviour() == ID_WRAITH2) ||
+				(item.GetBehaviour() == ID_WRAITH2 && targetItem.GetBehaviour() == ID_WRAITH1) ||
+                (item.GetBehaviour() == ID_WRAITH3 && targetItem.ObjectNumber == item.Roles.TrapSlot) ||
+                (item.GetBehaviour() == ID_WRAITH4 && wraith4TrapDeath && targetItem.ObjectNumber == item.Roles.TrapSlot))
 			{
-				if ((item.ObjectNumber == ID_WRAITH3 || item.ObjectNumber == ID_WRAITH4) && targetItem.ObjectNumber == ID_WRAITH_TRAP)
+                if ((item.GetBehaviour() == ID_WRAITH3 || item.GetBehaviour() == ID_WRAITH4) && targetItem.ObjectNumber == item.Roles.TrapSlot)
 				{
 					x = targetItem.Pose.Position.x - item.Pose.Position.x;
 					y = targetItem.Pose.Position.y;
@@ -416,8 +417,8 @@ namespace TEN::Entities::TR4
 
 					continue;
 				}
-				else if ((item.ObjectNumber == ID_WRAITH1 && targetItem.ObjectNumber == ID_WRAITH2) ||
-					(item.ObjectNumber == ID_WRAITH2 && targetItem.ObjectNumber == ID_WRAITH1))
+				else if ((item.GetBehaviour() == ID_WRAITH1 && targetItem.GetBehaviour() == ID_WRAITH2) ||
+					(item.GetBehaviour() == ID_WRAITH2 && targetItem.GetBehaviour() == ID_WRAITH1))
 				{
 					item.ItemFlags[6] = linkItemNumber;
 					x = target->Pose.Position.x - item.Pose.Position.x;
@@ -436,8 +437,8 @@ namespace TEN::Entities::TR4
 			}
 		}
 
-		if ((target->ObjectNumber == ID_WRAITH1 && !target->Active) ||
-			(target->ObjectNumber == ID_WRAITH2 && !target->Active))
+		if ((target->GetBehaviour() == ID_WRAITH1 && !target->Active) ||
+			(target->GetBehaviour() == ID_WRAITH2 && !target->Active))
 		{
 			item.ItemFlags[6] = 0;
 			x = target->Pose.Position.x - item.Pose.Position.x;
@@ -446,7 +447,7 @@ namespace TEN::Entities::TR4
 			distance = SQUARE(x) + SQUARE(z);
 		}
 
-		if (item.ObjectNumber == ID_WRAITH4)
+		if (item.GetBehaviour() == ID_WRAITH4)
 		{
 			// WRAITH4 water death and trap effects.
 			if (wraith4WaterDeath)
@@ -485,7 +486,7 @@ namespace TEN::Entities::TR4
 				}
 			}
 			
-			if (wraith4TrapDeath && target->ObjectNumber == ID_WRAITH_TRAP)
+            if (wraith4TrapDeath && target->ObjectNumber == item.Roles.TrapSlot)
 			{
 				// Spawn effects if WRAITH4 is being sucked by trap object.
 				xl = target->Pose.Position.x - LaraItem->Pose.Position.x;
@@ -543,7 +544,7 @@ namespace TEN::Entities::TR4
 				}
 			}
 		}
-		else if (item.ObjectNumber != ID_WRAITH3)
+		else if (item.GetBehaviour() != ID_WRAITH3)
 		{
 			// WRAITH1 AND WRAITH2 can die on contact with water.
 			// WRAITH1 simply dies, WRAITH2 triggers flipmap to make ice.
@@ -556,7 +557,7 @@ namespace TEN::Entities::TR4
 				{
 					if (item.ItemFlags[1] < 30)
 					{
-						if (item.ObjectNumber == ID_WRAITH2)
+						if (item.GetBehaviour() == ID_WRAITH2)
 						{
 							if (item.TriggerFlags)
 							{
@@ -586,7 +587,7 @@ namespace TEN::Entities::TR4
 		else
 		{
 			// Spawn effects if WRAITH3 is being sucked by trap object.
-			if (target->ObjectNumber == ID_WRAITH_TRAP)
+            if (target->ObjectNumber == item.Roles.TrapSlot)
 			{
 				xl = target->Pose.Position.x - LaraItem->Pose.Position.x;
 				yl = target->Pose.Position.y;
@@ -631,10 +632,10 @@ namespace TEN::Entities::TR4
 
 		if (target->IsLara())
 		{
-			int damage = (item.ObjectNumber == ID_WRAITH4) ? wraith4Damage : (distance / BLOCK(1));
+			int damage = (item.GetBehaviour() == ID_WRAITH4) ? wraith4Damage : (distance / BLOCK(1));
 			DoDamage(target, damage);
 
-			if (item.ObjectNumber == ID_WRAITH4)
+			if (item.GetBehaviour() == ID_WRAITH4)
 			{
 				switch ((Wraith4AttackType)wraith4AttackType)
 				{
@@ -711,7 +712,7 @@ namespace TEN::Entities::TR4
 					break;
 				}
 			}
-			else if (item.ObjectNumber == ID_WRAITH1 && !TestEnvironment(ENV_FLAG_WATER, target->RoomNumber))
+			else if (item.GetBehaviour() == ID_WRAITH1 && !TestEnvironment(ENV_FLAG_WATER, target->RoomNumber))
 			{
 				// WRAITH1 can burn player.
 				item.ItemFlags[1] += 400;
@@ -719,7 +720,7 @@ namespace TEN::Entities::TR4
 					ItemBurn(LaraItem);
 			}
 		}
-		else if (target->ObjectNumber == ID_WRAITH_TRAP)
+        else if (target->ObjectNumber == item.Roles.TrapSlot)
 		{
 			// ID_WRAITH_TRAP can kill WRAITH3 and WRAITH4 (if trap_death).
 			item.ItemFlags[7]++;
@@ -738,7 +739,7 @@ namespace TEN::Entities::TR4
 				target->ItemFlags[6] = 0;
 				DoDamage(target, INT_MAX);
 
-				if (item.ObjectNumber == ID_WRAITH4 && wraith4FlipmapOnDeath > 0)
+				if (item.GetBehaviour() == ID_WRAITH4 && wraith4FlipmapOnDeath > 0)
 				{
 					if (!FlipStats[wraith4FlipmapOnDeath])
 					{
@@ -758,7 +759,7 @@ namespace TEN::Entities::TR4
 
 			if (item.ItemFlags[7])
 			{
-				if (item.ObjectNumber == ID_WRAITH1)
+				if (item.GetBehaviour() == ID_WRAITH1)
 					SpawnWraithExplosion(item, Vector3(1.0f * UCHAR_MAX, 0.6f * UCHAR_MAX, 0.0f * UCHAR_MAX), 48.0f);
 				else
 					SpawnWraithExplosion(item, Vector3(0.0f * UCHAR_MAX, 0.5f * UCHAR_MAX, 1.0f * UCHAR_MAX), 48.0f);
@@ -796,11 +797,11 @@ namespace TEN::Entities::TR4
 		pointColl.GetCeilingHeight() > item.Pose.Position.y)
 	{
 		if (!hasHitWall)
-			WraithWallEffect(prevPos, item.Pose.Orientation.y - ANGLE(180.0f), item.ObjectNumber, wraith4Color);
+            WraithWallEffect(prevPos, item.Pose.Orientation.y - ANGLE(180.0f), item.GetBehaviour(), wraith4Color);
 	}
 	else if (hasHitWall)
 	{
-		WraithWallEffect(item.Pose.Position, item.Pose.Orientation.y, item.ObjectNumber, wraith4Color);
+        WraithWallEffect(item.Pose.Position, item.Pose.Orientation.y, item.GetBehaviour(), wraith4Color);
 	}
 
 	// Update WRAITH nodes.
@@ -815,7 +816,7 @@ namespace TEN::Entities::TR4
 		wraithPtr[i].Position = wraithPtr[i - 1].Position;
 		wraithPtr[i].Velocity = wraithPtr[i - 1].Velocity;
 
-		if (item.ObjectNumber == ID_WRAITH4)
+		if (item.GetBehaviour() == ID_WRAITH4)
 		{
 			int baseR = (int)(wraith4Color.x * UCHAR_MAX);
 			int baseG = (int)(wraith4Color.y * UCHAR_MAX);
@@ -830,13 +831,13 @@ namespace TEN::Entities::TR4
 			wraithPtr[i].g = (unsigned char)std::max(0, std::min((int)UCHAR_MAX, gVal));
 			wraithPtr[i].b = (unsigned char)std::max(0, std::min((int)UCHAR_MAX, bVal));
 		}
-		else if (item.ObjectNumber == ID_WRAITH1)
+		else if (item.GetBehaviour() == ID_WRAITH1)
 		{
 			wraithPtr[i].r = (GetRandomControl() & 0x3F) - 64;
 			wraithPtr[i].g = 16 * (j + 1) + (GetRandomControl() & 0x3F);
 			wraithPtr[i].b = GetRandomControl() & 0xF;
 		}
-		else if (item.ObjectNumber == ID_WRAITH2)
+		else if (item.GetBehaviour() == ID_WRAITH2)
 		{
 			wraithPtr[i].r = GetRandomControl() & 0xF;
 			wraithPtr[i].g = 16 * (j + 1) + (GetRandomControl() & 0x3F);
@@ -859,22 +860,22 @@ namespace TEN::Entities::TR4
 		DrawWraith(
 			item.Pose.Position,
 			wraithPtr[0].Velocity,
-			item.ObjectNumber,
+            item.GetBehaviour(),
 			wraith4Color);
 
 		DrawWraith(
 			(prevPos + item.Pose.Position) / 2,
 			wraithPtr[0].Velocity,
-			item.ObjectNumber,
+            item.GetBehaviour(),
 			wraith4Color);
 
 		// Determine tail color.
 		Vector4 tailColor;
-		if (item.ObjectNumber == ID_WRAITH1)
+		if (item.GetBehaviour() == ID_WRAITH1)
 			tailColor = Vector4(1.0f, 0.6f, 0.0f, 1.0f);
-		else if (item.ObjectNumber == ID_WRAITH2)
+		else if (item.GetBehaviour() == ID_WRAITH2)
 			tailColor = Vector4(0.0f, 0.5f, 1.0f, 1.0f);
-		else if (item.ObjectNumber == ID_WRAITH3)
+		else if (item.GetBehaviour() == ID_WRAITH3)
 			tailColor = Vector4(1.0f);
 		else
 			tailColor = wraith4Color;
@@ -883,13 +884,13 @@ namespace TEN::Entities::TR4
 
 		// Lighting for wraith.
 		unsigned char r, g, b;
-		if (item.ObjectNumber == ID_WRAITH4)
+		if (item.GetBehaviour() == ID_WRAITH4)
 		{
 			r = (unsigned char)(wraith4Color.x * UCHAR_MAX);
 			g = (unsigned char)(wraith4Color.y * UCHAR_MAX);
 			b = (unsigned char)(wraith4Color.z * UCHAR_MAX);
 		}
-		else if (item.ObjectNumber == ID_WRAITH3)
+		else if (item.GetBehaviour() == ID_WRAITH3)
 		{
 			r = wraithPtr[5].r;
 			g = wraithPtr[5].g;
@@ -989,7 +990,7 @@ namespace TEN::Entities::TR4
 		{
 			auto* item2 = &g_Level.Items[itemNumber];
 
-			if (item2->ObjectNumber == ID_WRAITH3 && !item2->HitPoints)
+			if (item2->GetBehaviour() == ID_WRAITH3 && !item2->HitPoints)
 			{
 				item2->HitPoints = item->Index;
 				FlipEffect = NO_VALUE;

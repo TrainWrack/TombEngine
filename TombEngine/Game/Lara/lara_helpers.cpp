@@ -158,7 +158,7 @@ void HandlePlayerStatusEffects(ItemInfo& item, WaterStatus waterStatus, PlayerWa
 				if (player.Context.Vehicle != NO_VALUE)
 				{
 					const auto& vehicleItem = g_Level.Items[player.Context.Vehicle];
-					if (vehicleItem.ObjectNumber == ID_UPV)
+					if (vehicleItem.GetBehaviour() == ID_UPV)
 					{
 						auto pointColl = GetPointCollision(item, 0, 0, CLICK(1));
 
@@ -553,7 +553,7 @@ bool HandleLaraVehicle(ItemInfo* item, CollisionInfo* coll)
 
 	TestVolumes(lara->Context.Vehicle);
 
-	switch (g_Level.Items[lara->Context.Vehicle].ObjectNumber)
+	switch (g_Level.Items[lara->Context.Vehicle].GetBehaviour())
 	{
 	case ID_QUAD:
 		QuadBikeControl(item, coll);
@@ -1661,7 +1661,7 @@ void SetLaraVehicle(ItemInfo* item, ItemInfo* vehicle)
 
 		g_GameScript->OnVehicleLeave(previousVehicle, false);
 
-		auto vehicleObjectNumber = g_Level.Items[previousVehicle].ObjectNumber;
+		auto vehicleObjectNumber = g_Level.Items[previousVehicle].GetBehaviour();
 		if (vehicleObjectNumber != ID_SPEEDBOAT && vehicleObjectNumber != ID_RUBBER_BOAT) // Leave boat vehicles active for inertia.
 			g_Level.Items[previousVehicle].Active = false;
 
@@ -1670,7 +1670,7 @@ void SetLaraVehicle(ItemInfo* item, ItemInfo* vehicle)
 	}
 	else
 	{
-		if (vehicle->ObjectNumber != ID_SPEEDBOAT && vehicle->ObjectNumber != ID_RUBBER_BOAT) // Boats are activated elsewhere.
+		if (vehicle->GetBehaviour() != ID_SPEEDBOAT && vehicle->GetBehaviour() != ID_RUBBER_BOAT) // Boats are activated elsewhere.
 			g_Level.Items[vehicle->Index].Active = true;
 
 		lara->Context.Vehicle = vehicle->Index;
